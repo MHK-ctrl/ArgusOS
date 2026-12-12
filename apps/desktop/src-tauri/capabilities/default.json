@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "ArgusOS desktop capabilities. Only the core IPC surface and the native folder picker are enabled.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:default"]
+}

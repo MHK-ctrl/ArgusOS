@@ -1,0 +1,16 @@
+[package]
+name = "argus-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "argus"
+path = "src/main.rs"
+
+[dependencies]
+argus-core.workspace = true
+argus-runtime.workspace = true
+argus-storage.workspace = true
+clap = { version = "4", features = ["derive", "env"] }
+serde_json.workspace = true

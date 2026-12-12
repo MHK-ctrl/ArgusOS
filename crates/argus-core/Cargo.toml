@@ -1,0 +1,17 @@
+[package]
+name = "argus-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Conversion from `rusqlite::Error` is only compiled when a storage layer asks
+# for it. Core itself performs no I/O and does not link SQLite by default.
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+rusqlite = { workspace = true, optional = true }

@@ -1,0 +1,18 @@
+[package]
+name = "argus-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+argus-core.workspace = true
+argus-storage.workspace = true
+argus-security.workspace = true
+argus-indexer.workspace = true
+argus-providers.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

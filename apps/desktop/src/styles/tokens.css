@@ -1,0 +1,143 @@
+/*
+ * ArgusOS design tokens.
+ *
+ * Adapted from Freebuff Pro UI (MIT) — see UI_ASSET_MAP.md.
+ *   • structure and naming: src/themes/helpers.ts (`toCssVars`), scales.ts
+ *   • dark values:          src/themes/presets/darkLuxury.ts
+ *   • light values:         src/themes/presets/notion.ts
+ *
+ * Every component in this app reads these variables; no component hardcodes a
+ * colour, spacing step, radius, shadow or animation curve.
+ */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --fb-color-primary: #2f6bff;
+  --fb-color-primary-hover: #4d7fff;
+  --fb-color-primary-active: #2557d6;
+  --fb-color-primary-subtle: rgba(47, 107, 255, 0.14);
+  --fb-color-secondary: #9aa3b2;
+  --fb-color-accent: #4d7fff;
+  --fb-color-background: #0b0b0d;
+  --fb-color-surface: #141419;
+  --fb-color-surface-alt: #1d1d24;
+  --fb-color-text: #f2f4f8;
+  --fb-color-muted: #9aa3b2;
+  --fb-color-border: #26262e;
+  --fb-color-success: #34d399;
+  --fb-color-warning: #fbbf24;
+  --fb-color-danger: #f87171;
+  --fb-color-info: #22d3ee;
+  --fb-color-on-primary: #ffffff;
+  --fb-color-focus-ring: #4d7fff;
+
+  --fb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --fb-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
+  --fb-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --fb-shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.46);
+  --fb-shadow-glow: 0 0 24px rgba(77, 127, 255, 0.27);
+
+  --fb-glass-blur: 18px;
+  --fb-glass-opacity: 0.6;
+  --fb-glass-border: rgba(255, 255, 255, 0.08);
+
+  /* Static, cheap ambience: one radial gradient, no animation, no canvas. */
+  --fb-ambient: radial-gradient(1100px 620px at 18% -12%, rgba(47, 107, 255, 0.14), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, rgba(34, 211, 238, 0.07), transparent 58%);
+  --fb-grid-line: rgba(255, 255, 255, 0.035);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --fb-color-primary: #37352f;
+  --fb-color-primary-hover: #4b4943;
+  --fb-color-primary-active: #2a2823;
+  --fb-color-primary-subtle: rgba(35, 131, 226, 0.1);
+  --fb-color-secondary: #787774;
+  --fb-color-accent: #2383e2;
+  --fb-color-background: #ffffff;
+  --fb-color-surface: #f7f6f3;
+  --fb-color-surface-alt: #efeeeb;
+  --fb-color-text: #37352f;
+  --fb-color-muted: #787774;
+  --fb-color-border: #e3e2df;
+  --fb-color-success: #0f7b6c;
+  --fb-color-warning: #ca7d24;
+  --fb-color-danger: #eb5757;
+  --fb-color-info: #2383e2;
+  --fb-color-on-primary: #ffffff;
+  --fb-color-focus-ring: #2383e2;
+
+  --fb-shadow-sm: 0 1px 2px rgba(15, 15, 15, 0.06);
+  --fb-shadow-md: 0 4px 12px rgba(15, 15, 15, 0.08);
+  --fb-shadow-lg: 0 12px 32px rgba(15, 15, 15, 0.1);
+  --fb-shadow-xl: 0 24px 64px rgba(15, 15, 15, 0.12);
+  --fb-shadow-glow: 0 0 20px rgba(35, 131, 226, 0.18);
+
+  --fb-glass-blur: 14px;
+  --fb-glass-opacity: 0.7;
+  --fb-glass-border: rgba(55, 53, 47, 0.08);
+
+  --fb-ambient: radial-gradient(1000px 560px at 14% -14%, rgba(35, 131, 226, 0.08), transparent 60%);
+  --fb-grid-line: rgba(55, 53, 47, 0.04);
+}
+
+:root {
+  /* Spacing — Freebuff DEFAULT_SPACE */
+  --fb-space-3xs: 0.125rem;
+  --fb-space-2xs: 0.25rem;
+  --fb-space-xs: 0.5rem;
+  --fb-space-sm: 0.75rem;
+  --fb-space-md: 1rem;
+  --fb-space-lg: 1.5rem;
+  --fb-space-xl: 2rem;
+  --fb-space-2xl: 3rem;
+  --fb-space-3xl: 4rem;
+  --fb-space-4xl: 6rem;
+
+  /* Typography — Freebuff DEFAULT_TYPOGRAPHY */
+  --fb-text-display: clamp(2rem, 4vw, 2.9rem);
+  --fb-text-h1: clamp(1.7rem, 2.6vw, 2.1rem);
+  --fb-text-h2: clamp(1.35rem, 2vw, 1.6rem);
+  --fb-text-h3: 1.25rem;
+  --fb-text-h4: 1.05rem;
+  --fb-text-body: 0.95rem;
+  --fb-text-body-sm: 0.875rem;
+  --fb-text-caption: 0.78rem;
+  --fb-text-code: 0.82rem;
+
+  --fb-leading-tight: 1.15;
+  --fb-leading-normal: 1.5;
+  --fb-leading-relaxed: 1.7;
+  --fb-tracking-tight: -0.02em;
+  --fb-tracking-normal: 0;
+  --fb-tracking-wide: 0.08em;
+  --fb-weight-normal: 400;
+  --fb-weight-medium: 500;
+  --fb-weight-semibold: 600;
+  --fb-weight-bold: 700;
+
+  /* Fonts are system stacks: no webfont download, works fully offline. */
+  --fb-font-heading: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --fb-font-body: 'Inter', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --fb-font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+
+  --fb-radius-sm: 0.375rem;
+  --fb-radius-md: 0.625rem;
+  --fb-radius-lg: 1rem;
+  --fb-radius-xl: 1.5rem;
+  --fb-radius-full: 9999px;
+
+  --fb-anim-default: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --fb-anim-fast: 0.15s ease-out;
+  --fb-anim-slow: 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ArgusOS layout metrics */
+  --fb-sidebar-w: 236px;
+  --fb-sidebar-rail: 64px;
+  --fb-topbar-h: 52px;
+  --fb-content-max: 1180px;
+}
