@@ -67,11 +67,20 @@ path policy, credential deny-list or routing defaults.
 
 See `docs/reports/ARGUSOS_V03_CONTAINER_SECURITY_REVIEW.md` and `packaging/docker/README.md`.
 
-As of v0.7, the container images are **built and runtime-verified in GitHub Actions** for native `linux/amd64`
-and `linux/arm64` (21/21 checks each). The bundled SQLite was updated to **3.54.1** to fix
-`RUSTSEC-2026-0459`; `cargo audit` now reports 0 vulnerabilities (one informational unmaintained `chrono`
-warning). Docker is still not installed on the development Mac, and the images are not published to Docker Hub.
-See `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
+As of v0.8, the container images are **built and runtime-verified in GitHub Actions** for native `linux/amd64`
+and `linux/arm64` (21/21 checks each). The runtime base moved to pinned distroless `cc-debian13:nonroot`
+(Debian 13.8) after image scanning found two fixed HIGH CVEs in the previous Debian 12 base. Both final images now
+report **0 critical/high**, 26 medium, 12 low and 3 unknown base-package findings. The medium/low findings have no
+fixed Debian package at scan time; the shipped binary dynamically references `libgcc_s` and glibc but not
+`libstdc++`, `libgomp` or OpenSSL, so the unused base-package paths are not reachable through the CLI.
+
+Each image run publishes a CycloneDX SBOM and a Trivy report; `artifacts/sbom/` and `artifacts/security/` contain
+the schema-validated public evidence. GitHub build-provenance attestations are generated and verified against the
+archive digests. Keyless archive signing is prepared but **not run**, so no signature is claimed. The bundled
+SQLite was updated to **3.54.1** to fix `RUSTSEC-2026-0459`; `cargo audit` reports 0 vulnerabilities and one
+informational unmaintained `chrono` warning. Docker is still not installed on the development Mac, and the images
+are not published to Docker Hub. See
+`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
 
 ## Reporting a vulnerability
 

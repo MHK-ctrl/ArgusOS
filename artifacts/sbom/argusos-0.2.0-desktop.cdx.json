@@ -1,0 +1,482 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:17cb26ff-993f-4214-9dd6-44a1b46c0412",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T18:26:21+05:30",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "author": "anchore",
+          "name": "syft",
+          "version": "1.57.2"
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "argusos-desktop",
+      "type": "application",
+      "name": "argusos-desktop",
+      "version": "0.2.0",
+      "purl": "pkg:npm/argusos-desktop@0.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c6b8fd447f0be638fe58eaff2ab9de42ec2417a56e1a5496991663fbd99814d2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "argusos:source:commit",
+          "value": "c586a1c16cacea5d0f1bcd6d8751096ab73a482e"
+        },
+        {
+          "name": "argusos:lockfile",
+          "value": "apps/desktop/package-lock.json"
+        },
+        {
+          "name": "argusos:lockfile:sha256",
+          "value": "c6b8fd447f0be638fe58eaff2ab9de42ec2417a56e1a5496991663fbd99814d2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:npm/%40tauri-apps/api@2.13.0?package-id=9abaec097cc2e84f",
+      "type": "library",
+      "name": "@tauri-apps/api",
+      "version": "2.13.0",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "cpe": "cpe:2.3:a:\\@tauri-apps\\/api:\\@tauri-apps\\/api:2.13.0:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/%40tauri-apps/api@2.13.0",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri-apps\\/api:\\@tauri_apps\\/api:2.13.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/api:\\@tauri-apps\\/api:2.13.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/api:\\@tauri_apps\\/api:2.13.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri:\\@tauri-apps\\/api:2.13.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri:\\@tauri_apps\\/api:2.13.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0?package-id=ac5cebdd392901e0",
+      "type": "library",
+      "name": "@tauri-apps/plugin-dialog",
+      "version": "2.9.0",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "cpe": "cpe:2.3:a:\\@tauri-apps\\/plugin-dialog:\\@tauri-apps\\/plugin-dialog:2.9.0:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri-apps\\/plugin-dialog:\\@tauri_apps\\/plugin_dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/plugin_dialog:\\@tauri-apps\\/plugin-dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/plugin_dialog:\\@tauri_apps\\/plugin_dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri-apps\\/plugin:\\@tauri-apps\\/plugin-dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri-apps\\/plugin:\\@tauri_apps\\/plugin_dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/plugin:\\@tauri-apps\\/plugin-dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri_apps\\/plugin:\\@tauri_apps\\/plugin_dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri:\\@tauri-apps\\/plugin-dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\@tauri:\\@tauri_apps\\/plugin_dialog:2.9.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/%40types/react@19.3.3?package-id=25f5c2a17256872d",
+      "type": "library",
+      "name": "@types/react",
+      "version": "19.3.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:\\@types\\/react:\\@types\\/react:19.3.3:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/%40types/react@19.3.3",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/csstype@3.2.4?package-id=149ecaae82858b83",
+      "type": "library",
+      "name": "csstype",
+      "version": "3.2.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:csstype:csstype:3.2.4:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/csstype@3.2.4",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/lucide-react@1.91.0?package-id=542aed46ef2c5222",
+      "type": "library",
+      "name": "lucide-react",
+      "version": "1.91.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:lucide-react:lucide-react:1.91.0:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/lucide-react@1.91.0",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:lucide-react:lucide_react:1.91.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:lucide_react:lucide-react:1.91.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:lucide_react:lucide_react:1.91.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:lucide:lucide-react:1.91.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:lucide:lucide_react:1.91.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/react@19.3.1?package-id=97b15e6332b2fe2a",
+      "type": "library",
+      "name": "react",
+      "version": "19.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:react:react:19.3.1:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/react@19.3.1",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/react-dom@19.3.1?package-id=968b9255993be456",
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:react-dom:react-dom:19.3.1:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/react-dom@19.3.1",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:react-dom:react_dom:19.3.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:react_dom:react-dom:19.3.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:react_dom:react_dom:19.3.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:react:react-dom:19.3.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:react:react_dom:19.3.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:npm/scheduler@0.28.0?package-id=411f54da9a899817",
+      "type": "library",
+      "name": "scheduler",
+      "version": "0.28.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "cpe": "cpe:2.3:a:scheduler:scheduler:0.28.0:*:*:*:*:*:*:*",
+      "purl": "pkg:npm/scheduler@0.28.0",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "fd71c2238fc07657",
+      "type": "file",
+      "name": "/package-lock.json",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "9afd06e591cb249e4c62ef108cb2668f4a4fc7e8"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "c6b8fd447f0be638fe58eaff2ab9de42ec2417a56e1a5496991663fbd99814d2"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0?package-id=ac5cebdd392901e0",
+      "dependsOn": [
+        "pkg:npm/%40tauri-apps/api@2.13.0?package-id=9abaec097cc2e84f"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40types/react@19.3.3?package-id=25f5c2a17256872d",
+      "dependsOn": [
+        "pkg:npm/csstype@3.2.4?package-id=149ecaae82858b83"
+      ]
+    },
+    {
+      "ref": "pkg:npm/argusos-desktop@0.2.0?package-id=5abd0d6b92d71cc2",
+      "dependsOn": [
+        "pkg:npm/%40tauri-apps/api@2.13.0?package-id=9abaec097cc2e84f",
+        "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0?package-id=ac5cebdd392901e0",
+        "pkg:npm/lucide-react@1.91.0?package-id=542aed46ef2c5222",
+        "pkg:npm/react-dom@19.3.1?package-id=968b9255993be456",
+        "pkg:npm/react@19.3.1?package-id=97b15e6332b2fe2a"
+      ]
+    },
+    {
+      "ref": "pkg:npm/react-dom@19.3.1?package-id=968b9255993be456",
+      "dependsOn": [
+        "pkg:npm/scheduler@0.28.0?package-id=411f54da9a899817"
+      ]
+    }
+  ]
+}

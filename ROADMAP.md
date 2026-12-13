@@ -3,6 +3,16 @@
 Phase numbering follows the original project brief. Status is deliberately conservative: **done** means implemented
 and tested, **partial** means shipped with a documented gap, **planned** means not present.
 
+## v0.8 — Supply-chain assurance & distribution readiness — **done (release package prepared)**
+
+Generated and schema-validated CycloneDX SBOMs for the Rust source, desktop dependencies, npm package and both
+Docker images. Scanned the final images independently: Debian 13.8 distroless runtime, **0 critical/high**, 26
+medium, 12 low and 3 unknown base-package findings with no fixed Debian package at scan time. Removed two fixed
+HIGH CVEs by moving from Debian 12 to Debian 13. Generated and verified SLSA v1 build-provenance attestations for
+both archives. Prepared keyless signing and npm trusted-publishing workflows; neither was run. No npm, Docker Hub,
+tag or GitHub release publication. See
+`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
+
 ## v0.7 — Public source, patched security & verified Docker RC — **done (release candidate)**
 
 Created the public `MHK-ctrl/ArgusOS` repository, published the coherent source, fixed `RUSTSEC-2026-0459` with

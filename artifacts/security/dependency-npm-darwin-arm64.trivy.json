@@ -1,0 +1,36 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a26f7f-fec6-7893-a514-f775f90bad36",
+  "CreatedAt": "2026-12-13T18:33:08.998562+05:30",
+  "ArtifactName": "artifacts/sbom/argusos-0.2.0-npm-darwin-arm64.cdx.json",
+  "ArtifactType": "cyclonedx",
+  "Results": [
+    {
+      "Target": "Node.js",
+      "Class": "lang-pkgs",
+      "Type": "node-pkg",
+      "Packages": [
+        {
+          "ID": "@hamzakhan2006/argusos@0.2.0",
+          "Name": "@hamzakhan2006/argusos",
+          "Identifier": {
+            "PURL": "pkg:npm/%40hamzakhan2006/argusos@0.2.0",
+            "UID": "b87708fd58505ec7",
+            "BOMRef": "argusos-npm-darwin-arm64"
+          },
+          "Version": "0.2.0",
+          "Digest": "sha256:6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2",
+          "Digests": [
+            {
+              "Digest": "sha256:6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2",
+              "Source": "sbom"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

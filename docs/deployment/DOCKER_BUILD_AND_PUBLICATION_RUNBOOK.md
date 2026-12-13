@@ -149,12 +149,17 @@ use an explicitly emulated arm64 build and record it as emulated; never describe
 
 ## 6. CI artifacts and handoff
 
-The workflow is `.github/workflows/docker-validation.yml`. It is **configured, not executed**. Once the owner commits
-and pushes and dispatches the workflow:
+The workflow is `.github/workflows/docker-validation.yml`. It executed successfully for v0.8 commit
+`c586a1c…` in run <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49112142669>. It:
 
+- runs native `linux/amd64` and `linux/arm64` jobs;
 - per-platform artifacts are named `argusos-amd64` and `argusos-arm64`;
-- each contains `argusos-<arch>.tar`, its `.sha256`, `metadata.txt`, `build.log` and `test.log`;
-- `metadata.txt` records platform, version, local image ID, size, archive format and `published=false`.
+- each contains `argusos-<arch>.tar`, its `.sha256`, `metadata.txt`, `build.log`, `test.log`,
+  `argusos-<arch>.cdx.json`, `argusos-<arch>.trivy.json` and `trivy-version.txt`;
+- `metadata.txt` records platform, version, local image ID, size, archive format, SBOM/scan names and
+  `published=false`;
+- GitHub build-provenance attestations are attached to both archives and can be verified with
+  `gh attestation verify`.
 
 Load an archive locally:
 
@@ -168,49 +173,77 @@ The archive is a Docker image archive, not a registry digest. No image exists on
 
 ## 7. Docker Hub release (owner-approved only)
 
-Namespace and repository ownership must be confirmed. No namespace is invented here.
+Namespace and repository ownership must be confirmed. No namespace is invented here. The expected name is
+`hamzakhan2006`, but Docker Hub returned no public namespace record during the v0.8 check; ownership cannot be
+confirmed without an owner login.
+
+Publish the exact verified archives and build the manifest from their registry digests. Do not rebuild one
+architecture twice, and never use one architecture's digest for both entries.
 
 ```bash
-# 1. Build and test both platforms first.
-# 2. Authenticate interactively; never paste a token into a script.
+# 1. Authenticate interactively; never paste a token into a script.
 docker login
 
-# 3. Publish a multi-arch manifest only after both platform tests passed.
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
+# 2. Load the CI-verified archives and push each architecture.
+docker load -i argusos-amd64.tar
+docker load -i argusos-arm64.tar
+docker tag argusos:0.2.0-amd64-ci <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
+docker tag argusos:0.2.0-arm64-ci <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
+docker push <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
+docker push <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
+
+# 3. Record both registry digests. They differ from local image IDs.
+docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
+docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
+
+# 4. Create the multi-arch manifest from both immutable digests.
+docker buildx imagetools create \
   --tag <DOCKERHUB_NAMESPACE>/argusos:0.2.0 \
   --tag <DOCKERHUB_NAMESPACE>/argusos:0.2 \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:latest \
-  --push \
-  -f packaging/docker/Dockerfile \
-  .
+  <DOCKERHUB_NAMESPACE>/argusos@sha256:<AMD64_MANIFEST_DIGEST> \
+  <DOCKERHUB_NAMESPACE>/argusos@sha256:<ARM64_MANIFEST_DIGEST>
 
-# 4. Verify from a clean machine.
+# 5. Verify from a clean machine and inspect both platforms.
 docker pull <DOCKERHUB_NAMESPACE>/argusos:0.2.0
 docker run --rm <DOCKERHUB_NAMESPACE>/argusos:0.2.0 version
 docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0
 ```
 
-Recommended tags: immutable `0.2.0`, moving `0.2`, `latest` only while 0.2 is newest. Never retag published bytes.
-No push or repository creation is part of this milestone.
+Recommended tags: immutable `0.2.0`, moving `0.2`, and `latest` only while 0.2 is newest. Never retag published
+bytes. No push, repository creation or tag is part of this milestone. After a push, record the registry digest and
+run the signing workflow or `cosign sign` against the pushed digest; archive signatures alone do not sign an image.
 
-## 8. Supply-chain gates (not executed)
+## 8. Supply-chain gates
 
-Before a production release:
+The v0.8 pipeline executes the artifact-level gates:
+
+- Syft produces a CycloneDX 1.7 image SBOM, uploaded with each archive.
+- Trivy scans each archive; the final images report **0 critical/high**, 26 medium, 12 low and 3 unknown.
+- GitHub build-provenance attestations (SLSA v1) are attached to both archives and verified with
+  `gh attestation verify`.
+- Public sanitized evidence is in `artifacts/sbom/`, `artifacts/security/` and `artifacts/provenance/`.
 
 ```bash
-syft "$IMAGE" -o spdx-json=argusos.spdx.json
-grype "sbom:argusos.spdx.json" -o json=argusos-vulnerabilities.json
-trivy image --format cyclonedx --output argusos.cyclonedx.json "$IMAGE"
+# Verify the public evidence.
+cd artifacts/sbom && shasum -a 256 -c SHA256SUMS
+cd ../security && shasum -a 256 -c SHA256SUMS
+gh attestation verify argusos-amd64.tar --repo MHK-ctrl/ArgusOS
+gh attestation verify argusos-arm64.tar --repo MHK-ctrl/ArgusOS
+```
 
-# After an approved registry push:
+Keyless archive signing is prepared in `.github/workflows/sign-release.yml` but has **not** been run. It uses
+GitHub Actions OIDC and the public Sigstore transparency log; it requires the manual confirmation input `sign`.
+Run it only after owner approval. After an approved registry push, image signing must target the registry digest:
+
+```bash
+# After an approved push; this is not executed by the v0.8 pipeline.
 cosign sign --yes "$REGISTRY_IMAGE@$IMAGE_DIGEST"
-cosign attest --yes --predicate argusos.spdx.json --type spdxjson \
+cosign attest --yes --predicate argusos.cyclonedx.json --type cyclonedx \
   "$REGISTRY_IMAGE@$IMAGE_DIGEST"
 ```
 
-BuildKit provenance/SBOM should be enabled in the release pipeline. No SBOM, scan, signature or attestation exists
-today. Do not add signing secrets to the repository.
+Do not add signing secrets to the repository. Prefer keyless OIDC over a long-lived private key. No image
+signature, registry digest or registry attestation exists today.
 
 ## 9. Security limitations
 
@@ -222,8 +255,8 @@ today. Do not add signing secrets to the repository.
 - `/data` is writable and unencrypted.
 - The configured non-root UID is 65532; actual process UID is not independently observable in a shell-less
   Distroless image without adding a probe.
-- The image is unsigned until the signing gate is implemented.
-- Neither architecture has been built or runtime-tested locally.
+- The archives are unsigned; keyless signing is prepared but not run. No registry image signature exists.
+- Neither architecture has been built or runtime-tested locally; verification is from native GitHub runners.
 - A Docker mount does **not** approve a folder. The ArgusOS PermissionBroker and one-shot approvals remain
   authoritative.
 

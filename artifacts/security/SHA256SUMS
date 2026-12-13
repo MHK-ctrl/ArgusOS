@@ -1,0 +1,6 @@
+ad57e2b01ca97b3536be84105c4064015163fbb0bd7ade56b87944bf4905ed87  SCAN_SUMMARY.json
+76d3e1bdea5abc237650ec17721ce56af8fb5973e756dcb2b828cbe22f80f65a  argusos-0.2.0-linux-amd64.trivy.json
+b5a63b26ddbba781dd6e9d4c485b27099687a37200a95a6e686e36fdbb6611a5  argusos-0.2.0-linux-arm64.trivy.json
+c5c705f6eb7805d9a0a8bf9bdf8475c97a34660b0b8951488f8146ad97c8e34d  dependency-desktop.trivy.json
+f3ac82eb98cf3f92f451da0ff0a93fb706ae8be22edfd9993d3d0cdc60edc1b3  dependency-npm-darwin-arm64.trivy.json
+b0cb4fac4c8f2e3a8e293312062c4577b3e02743775fbc214c64d5ea6b88978f  dependency-rust.trivy.json

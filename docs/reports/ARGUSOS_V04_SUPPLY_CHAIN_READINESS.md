@@ -3,6 +3,11 @@
 Date: 2026-12-13. **Planning and static evidence only.** No image, SBOM, vulnerability scan, signature or provenance
 attestation exists. No registry login, push or signing operation was performed.
 
+> **Superseded for current status by v0.8.** SBOM generation, image scanning and SLSA v1 provenance are now
+> implemented and verified. See
+> [`ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`](ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md).
+> This v0.4 report remains as historical planning evidence.
+
 ## Status matrix
 
 | Capability | Status | Evidence / gap |

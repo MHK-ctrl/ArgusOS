@@ -1,0 +1,745 @@
+{
+  "artifact": "ArgusOS 0.2.0",
+  "source_commit": "c586a1c16cacea5d0f1bcd6d8751096ab73a482e",
+  "generated_at": "2026-12-13T13:06:19.090912+00:00",
+  "scanner": {
+    "name": "trivy",
+    "version": "0.77.0",
+    "database_updated_at": "2026-12-13T07:11:10Z",
+    "database_next_update": "2026-12-14T07:11:10Z"
+  },
+  "images": [
+    {
+      "platform": "linux/amd64",
+      "image_id": "sha256:939d6047bcee48d324e518f0f5d52bc8c4ed09bf0d0e2616775c35c0b2bd6370",
+      "image_size_bytes": 32072852,
+      "os": "debian 13.8",
+      "archive": "argusos-amd64.tar",
+      "archive_sha256": "6a5b7da1735bcf78b237fcb9a6d6ef045853ac9811a38cdf21c405571d558790",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 26,
+        "LOW": 12,
+        "UNKNOWN": 3
+      },
+      "findings": [
+        {
+          "id": "CVE-2010-4756",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: glob implementation can cause excessive CPU and memory consumption due to crafted glob expressions"
+        },
+        {
+          "id": "CVE-2018-20796",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: uncontrolled recursion in function check_dst_limits_calc_pos_1 in posix/regexec.c"
+        },
+        {
+          "id": "CVE-2019-1010022",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: stack guard protection bypass"
+        },
+        {
+          "id": "CVE-2019-1010023",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: running ldd on malicious ELF leads to code execution because of wrong size computation"
+        },
+        {
+          "id": "CVE-2019-1010024",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: ASLR bypass using cache of thread stack and heap"
+        },
+        {
+          "id": "CVE-2019-1010025",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: information disclosure of heap addresses of pthread_created thread"
+        },
+        {
+          "id": "CVE-2019-9192",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: uncontrolled recursion in function check_dst_limits_calc_pos_1 in posix/regexec.c"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-121481",
+          "severity": "LOW",
+          "package": "libssl3t64",
+          "installed_version": "3.5.10-1~deb13u1",
+          "fixed_version": null,
+          "title": "openssl: openssl: Out-of-bounds write via integer overflow in EVP_EncodeBlock()"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-145112",
+          "severity": "MEDIUM",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "The regcomp and regexec functions in the GNU C Library version 2.3 onw ..."
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95690",
+          "severity": "MEDIUM",
+          "package": "libssl3t64",
+          "installed_version": "3.5.10-1~deb13u1",
+          "fixed_version": null,
+          "title": "openssl: openssl: Denial of service via crafted out-of-sequence DTLS handshake fragments"
+        },
+        {
+          "id": "CVE-2026-146837",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "The catopen function in the GNU C Library version 2.0 and later accept ..."
+        },
+        {
+          "id": "CVE-2026-146838",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "MB_CUR_MAX is incorrectly set to 1 for the CP1255 character set, due t ..."
+        },
+        {
+          "id": "CVE-2026-148716",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "An application processing a crafted response from a compromised DNS se ..."
+        }
+      ]
+    },
+    {
+      "platform": "linux/arm64",
+      "image_id": "sha256:5f8b13d35d1a428000191b5ef2e06a0be9f1070c62b1ae93e946179cfddc8245",
+      "image_size_bytes": 42271357,
+      "os": "debian 13.8",
+      "archive": "argusos-arm64.tar",
+      "archive_sha256": "bbe48882491957629c6cd4f852e8d968334bb920582946849156a69befad68db",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 26,
+        "LOW": 12,
+        "UNKNOWN": 3
+      },
+      "findings": [
+        {
+          "id": "CVE-2010-4756",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: glob implementation can cause excessive CPU and memory consumption due to crafted glob expressions"
+        },
+        {
+          "id": "CVE-2018-20796",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: uncontrolled recursion in function check_dst_limits_calc_pos_1 in posix/regexec.c"
+        },
+        {
+          "id": "CVE-2019-1010022",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: stack guard protection bypass"
+        },
+        {
+          "id": "CVE-2019-1010023",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: running ldd on malicious ELF leads to code execution because of wrong size computation"
+        },
+        {
+          "id": "CVE-2019-1010024",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: ASLR bypass using cache of thread stack and heap"
+        },
+        {
+          "id": "CVE-2019-1010025",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: information disclosure of heap addresses of pthread_created thread"
+        },
+        {
+          "id": "CVE-2019-9192",
+          "severity": "LOW",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "glibc: uncontrolled recursion in function check_dst_limits_calc_pos_1 in posix/regexec.c"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-115456",
+          "severity": "LOW",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Out-of-bounds read in std::from_chars"
+        },
+        {
+          "id": "CVE-2026-121481",
+          "severity": "LOW",
+          "package": "libssl3t64",
+          "installed_version": "3.5.10-1~deb13u1",
+          "fixed_version": null,
+          "title": "openssl: openssl: Out-of-bounds write via integer overflow in EVP_EncodeBlock()"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-102010",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc-toolset-15-gcc: gcc: gcc-toolset-16: gcc: Denial of Service via use-after-free in binary heap erase_if"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114690",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-114691",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Integer wrap in `std"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-115455",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: Stack overflow in std::bitset on libstdc++"
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-125709",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error."
+        },
+        {
+          "id": "CVE-2026-145112",
+          "severity": "MEDIUM",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "The regcomp and regexec functions in the GNU C Library version 2.3 onw ..."
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "gcc-14-base",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libgcc-s1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libgomp1",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95619",
+          "severity": "MEDIUM",
+          "package": "libstdc++6",
+          "installed_version": "14.2.0-19",
+          "fixed_version": null,
+          "title": "gcc: libstdc++ integer overflow in `new` operator"
+        },
+        {
+          "id": "CVE-2026-95690",
+          "severity": "MEDIUM",
+          "package": "libssl3t64",
+          "installed_version": "3.5.10-1~deb13u1",
+          "fixed_version": null,
+          "title": "openssl: openssl: Denial of service via crafted out-of-sequence DTLS handshake fragments"
+        },
+        {
+          "id": "CVE-2026-146837",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "The catopen function in the GNU C Library version 2.0 and later accept ..."
+        },
+        {
+          "id": "CVE-2026-146838",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "MB_CUR_MAX is incorrectly set to 1 for the CP1255 character set, due t ..."
+        },
+        {
+          "id": "CVE-2026-148716",
+          "severity": "UNKNOWN",
+          "package": "libc6",
+          "installed_version": "2.41-12+deb13u6",
+          "fixed_version": null,
+          "title": "An application processing a crafted response from a compromised DNS se ..."
+        }
+      ]
+    }
+  ],
+  "dependency_scans": [
+    {
+      "sbom": "rust",
+      "vulnerabilities": 0
+    },
+    {
+      "sbom": "npm-darwin-arm64",
+      "vulnerabilities": 0
+    },
+    {
+      "sbom": "desktop",
+      "vulnerabilities": 0
+    }
+  ],
+  "rust_audit": {
+    "vulnerabilities": 0,
+    "database_advisory_count": 1641,
+    "database_last_updated": "2026-12-11T09:57:40+01:00",
+    "unmaintained": [
+      {
+        "id": "RUSTSEC-2026-0543",
+        "package": "chrono",
+        "version": "0.4.46",
+        "patched_versions": [],
+        "classification": "informational / unmaintained",
+        "decision": "accepted; no known vulnerability and no patched release"
+      }
+    ]
+  },
+  "reachability_notes": {
+    "binary_dynamic_libraries": [
+      "libc.so.6 (loader/glibc)",
+      "libgcc_s.so.1"
+    ],
+    "not_referenced_by_binary": [
+      "libstdc++.so.6",
+      "libgomp.so.1",
+      "libssl.so.3"
+    ],
+    "libc6_medium_findings": "glibc regex/glob paths; the CLI uses the Rust regex crate, not glibc regcomp/regexec, and no fixed Debian 13 package is published",
+    "remaining_medium_low": "base-image packages with no fixed version at scan time; no CRITICAL or HIGH findings remain"
+  }
+}

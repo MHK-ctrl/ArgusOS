@@ -3,6 +3,46 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
+## [v0.8 supply-chain milestone] — SBOMs, image scans, provenance, distribution readiness (2026-12-13)
+
+Application remains **0.2.0**. Nothing was published to npm, Docker Hub or GitHub Releases; no tag was created.
+
+### Fixed
+
+- **Two HIGH base-image CVEs** (`CVE-2026-136270` in `libc6`, `CVE-2026-84782` in `libssl3`) were removed by
+  moving the pinned runtime from `cc-debian12:nonroot` to `cc-debian13:nonroot`
+  (`sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd`). Both final images now scan with
+  **0 critical/high**, 26 medium, 12 low and 3 unknown base-package findings.
+
+### Added
+
+- CycloneDX 1.7 SBOMs for the Rust source, desktop dependencies, npm `darwin-arm64` package, and both Docker
+  images, validated against the official schema and published under `artifacts/sbom/`.
+- CI image SBOM generation and Trivy scanning in `.github/workflows/docker-validation.yml`, with per-architecture
+  evidence uploaded alongside each archive.
+- GitHub build-provenance attestations (SLSA v1) for both image archives; verified against the archive SHA-256
+  values and the `docker-validation.yml@refs/heads/main` identity.
+- Public sanitized scan summary and raw reports under `artifacts/security/`, plus provenance instructions under
+  `artifacts/provenance/`.
+- Manual-only `.github/workflows/sign-release.yml` for keyless Sigstore blob signing (not run).
+- Manual-only `.github/workflows/npm-publish.yml` for a future trusted-publishing release (not run).
+- `docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md` and draft v0.2.0 release notes/assets.
+
+### Verified
+
+- General CI run `49112142725` and Docker run `49112142669` both **success** on commit `c586a1c…`.
+- Docker images: AMD64 `sha256:939d6047…` (32,072,852 bytes) and ARM64 `sha256:5f8b13d3…` (42,271,357 bytes),
+  each **21/21** runtime checks.
+- npm tarball remains 2,019,134 bytes with SHA-256 `6e754c95…`, SQLite 3.54.1, **9/9 launcher** and
+  **11/11 installation** checks.
+- `cargo audit`: **0 vulnerabilities**; one informational unmaintained `chrono 0.4.46` warning
+  (`RUSTSEC-2026-0543`) with no patched release.
+
+### Not done
+
+- npm publication, Docker Hub login/push/repository, GitHub tag/release, and keyless signing. These require
+  separate owner authorization.
+
 ## [v0.7 release candidate] — public source, SQLite security fix, verified multi-arch Docker (2026-12-13)
 
 Application remains **0.2.0**. No npm package, Docker image, tag or GitHub release was published.

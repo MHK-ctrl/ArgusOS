@@ -1,0 +1,149 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a26f7f-fefd-7032-bdfe-4674071c0e14",
+  "CreatedAt": "2026-12-13T18:33:09.053013+05:30",
+  "ArtifactName": "artifacts/sbom/argusos-0.2.0-desktop.cdx.json",
+  "ArtifactType": "cyclonedx",
+  "Results": [
+    {
+      "Target": "Node.js",
+      "Class": "lang-pkgs",
+      "Type": "node-pkg",
+      "Packages": [
+        {
+          "ID": "@tauri-apps/api@2.13.0",
+          "Name": "@tauri-apps/api",
+          "Identifier": {
+            "PURL": "pkg:npm/%40tauri-apps/api@2.13.0",
+            "UID": "48065615c8dc9b00",
+            "BOMRef": "pkg:npm/%40tauri-apps/api@2.13.0?package-id=9abaec097cc2e84f"
+          },
+          "Version": "2.13.0",
+          "Licenses": [
+            "Apache-2.0 OR MIT"
+          ]
+        },
+        {
+          "ID": "@tauri-apps/plugin-dialog@2.9.0",
+          "Name": "@tauri-apps/plugin-dialog",
+          "Identifier": {
+            "PURL": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0",
+            "UID": "1891635ab6c404e4",
+            "BOMRef": "pkg:npm/%40tauri-apps/plugin-dialog@2.9.0?package-id=ac5cebdd392901e0"
+          },
+          "Version": "2.9.0",
+          "Licenses": [
+            "MIT OR Apache-2.0"
+          ],
+          "DependsOn": [
+            "@tauri-apps/api@2.13.0"
+          ]
+        },
+        {
+          "ID": "@types/react@19.3.3",
+          "Name": "@types/react",
+          "Identifier": {
+            "PURL": "pkg:npm/%40types/react@19.3.3",
+            "UID": "3c5c014e9e1ca0a4",
+            "BOMRef": "pkg:npm/%40types/react@19.3.3?package-id=25f5c2a17256872d"
+          },
+          "Version": "19.3.3",
+          "Licenses": [
+            "MIT"
+          ],
+          "DependsOn": [
+            "csstype@3.2.4"
+          ]
+        },
+        {
+          "ID": "argusos-desktop@0.2.0",
+          "Name": "argusos-desktop",
+          "Identifier": {
+            "PURL": "pkg:npm/argusos-desktop@0.2.0",
+            "UID": "52c20a618f4a8eb3",
+            "BOMRef": "argusos-desktop"
+          },
+          "Version": "0.2.0",
+          "Digest": "sha256:c6b8fd447f0be638fe58eaff2ab9de42ec2417a56e1a5496991663fbd99814d2",
+          "Digests": [
+            {
+              "Digest": "sha256:c6b8fd447f0be638fe58eaff2ab9de42ec2417a56e1a5496991663fbd99814d2",
+              "Source": "sbom"
+            }
+          ]
+        },
+        {
+          "ID": "csstype@3.2.4",
+          "Name": "csstype",
+          "Identifier": {
+            "PURL": "pkg:npm/csstype@3.2.4",
+            "UID": "8dee1203680db8f1",
+            "BOMRef": "pkg:npm/csstype@3.2.4?package-id=149ecaae82858b83"
+          },
+          "Version": "3.2.4",
+          "Licenses": [
+            "MIT"
+          ]
+        },
+        {
+          "ID": "lucide-react@1.91.0",
+          "Name": "lucide-react",
+          "Identifier": {
+            "PURL": "pkg:npm/lucide-react@1.91.0",
+            "UID": "7d6901b749214f44",
+            "BOMRef": "pkg:npm/lucide-react@1.91.0?package-id=542aed46ef2c5222"
+          },
+          "Version": "1.91.0",
+          "Licenses": [
+            "ISC"
+          ]
+        },
+        {
+          "ID": "react@19.3.1",
+          "Name": "react",
+          "Identifier": {
+            "PURL": "pkg:npm/react@19.3.1",
+            "UID": "d511eb11c95a2608",
+            "BOMRef": "pkg:npm/react@19.3.1?package-id=97b15e6332b2fe2a"
+          },
+          "Version": "19.3.1",
+          "Licenses": [
+            "MIT"
+          ]
+        },
+        {
+          "ID": "react-dom@19.3.1",
+          "Name": "react-dom",
+          "Identifier": {
+            "PURL": "pkg:npm/react-dom@19.3.1",
+            "UID": "6162f8bcb4c7ce1b",
+            "BOMRef": "pkg:npm/react-dom@19.3.1?package-id=968b9255993be456"
+          },
+          "Version": "19.3.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "DependsOn": [
+            "scheduler@0.28.0"
+          ]
+        },
+        {
+          "ID": "scheduler@0.28.0",
+          "Name": "scheduler",
+          "Identifier": {
+            "PURL": "pkg:npm/scheduler@0.28.0",
+            "UID": "ad52cca65975e12b",
+            "BOMRef": "pkg:npm/scheduler@0.28.0?package-id=411f54da9a899817"
+          },
+          "Version": "0.28.0",
+          "Licenses": [
+            "MIT"
+          ]
+        }
+      ]
+    }
+  ]
+}

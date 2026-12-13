@@ -89,8 +89,9 @@ Set `ARGUS_HOME=/some/dir` to use an isolated data directory (the test-suite and
 
 ## Distribution
 
-v0.3 added two distribution wrappers around the existing CLI; v0.4 hardens the container packaging and prepares
-two-architecture CI. Neither artifact is published.
+v0.3 added two distribution wrappers around the existing CLI. v0.8 adds supply-chain evidence: validated
+CycloneDX SBOMs, independent image vulnerability scans, GitHub build-provenance attestations, and prepared
+signing/npm-publish workflows. Nothing is published to npm, Docker Hub or as a GitHub release.
 
 ### Native desktop application
 
@@ -136,8 +137,11 @@ The container contains the headless CLI only: no Tauri, no GUI, no browser stack
 non-root UID 65532 with a read-only root filesystem, a persistent `/data` volume and no network by default.
 
 Status: **verified in GitHub Actions**. Native `linux/amd64` and `linux/arm64` images build from the public source
-and pass the full **21/21** runtime contract on native runners. The images are not published to Docker Hub. The
-release candidate uses bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` fix.
+and pass the full **21/21** runtime contract on native runners. Each run produces a CycloneDX SBOM, a Trivy image
+scan and a GitHub build-provenance attestation. The Debian 13 distroless runtime has **0 critical/high** findings;
+26 medium, 12 low and 3 unknown base-package findings remain, with no fixed Debian package at scan time. The images
+are not published to Docker Hub. The release candidate uses bundled SQLite **3.54.1** after the
+`RUSTSEC-2026-0459` fix.
 
 ```bash
 # Build locally when a Docker runtime is available.
@@ -154,19 +158,26 @@ docker run --rm \
 
 Mount host documents explicitly and read-only (`-v "$PWD/docs:/workspace:ro"`); never mount the home directory or
 the Docker socket. See `packaging/docker/README.md`, the Docker runbook and
-`docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md` for image IDs, sizes and checksums.
+`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md` for image IDs, sizes, checksums, SBOMs,
+scan counts and provenance.
 
 ### Distribution status
 
-| Artifact | Built | Tested | Published publicly |
+| Artifact / assurance | Built | Tested | Published publicly |
 |---|---|---|---|
 | macOS desktop app (unsigned) | Locally | Manual smoke | No |
 | npm tarball, `darwin-arm64` | Locally, patched CLI | **11 install + 9 launcher checks** | **No** |
 | Docker image, `linux/amd64` | **GitHub Actions, native** | **21 / 21** | **No** |
 | Docker image, `linux/arm64` | **GitHub Actions, native** | **21 / 21** | **No** |
+| SBOMs (Rust, npm, desktop, both images) | Locally + CI | **CycloneDX 1.7 schema validated** | **Yes** (`artifacts/sbom/`) |
+| Image vulnerability scan | Locally + CI | **0 critical/high**; 26 medium / 12 low / 3 unknown | **Yes** (`artifacts/security/`) |
+| Build provenance | GitHub Actions | **SLSA v1 attestations verified** | **Yes** (GitHub attestation API) |
+| Keyless archive signature | Workflow prepared | **Not run** | No |
+| Docker Hub / npm / GitHub release | — | — | **No** |
 
 The Docker validation workflow has passed on the public repository. The npm package remains a local tarball.
-“Published” is never used for a local tarball or a local image tag.
+“Published” is never used for a local tarball, a local image tag, or a prepared-but-unrun signing workflow. The
+full evidence record is `docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
 
 ## Privacy defaults
 
@@ -201,7 +212,7 @@ actionlint .github/workflows/*.yml
 
 Docker image runtime tests are **not** run by `scripts/check.sh`; they require a Docker runtime and a built image.
 GitHub Actions runs them on native AMD64/ARM64 runners; use `./packaging/docker/test-image.sh` locally when Docker
-is available. Both architectures passed 21/21 checks on commit `4daaaf9…`.
+is available. Both architectures passed 21/21 checks on commit `c586a1c…`.
 
 ## Repository layout
 
@@ -223,10 +234,11 @@ packaging/             macOS/Linux packaging notes
 
 ## Version
 
-Application **v0.2.0** (security hardening), with the **v0.7 verified release-candidate milestone**: public GitHub
-source, green general CI, native AMD64/ARM64 Docker builds and 21/21 runtime contracts, plus a patched npm
-`darwin-arm64` tarball. Nothing is published to npm or Docker Hub and no tag/release exists. See `CHANGELOG.md`,
-`ROADMAP.md` and `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
+Application **v0.2.0** (security hardening), with the **v0.8 supply-chain milestone**: public GitHub source,
+green general CI, native AMD64/ARM64 Docker builds and 21/21 runtime contracts, a Debian 13 distroless runtime with
+0 critical/high image findings, validated SBOMs, verified build provenance, and a patched npm `darwin-arm64`
+tarball. Nothing is published to npm or Docker Hub and no tag/release exists. See `CHANGELOG.md`, `ROADMAP.md` and
+`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
 
 ## Documentation
 
