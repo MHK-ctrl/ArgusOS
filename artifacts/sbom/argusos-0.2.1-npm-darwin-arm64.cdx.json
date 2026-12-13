@@ -1,0 +1,116 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:e4f6d715-2e30-428e-bae9-0bce0e1eca4c",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T15:49:46.131118+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "argusos-release-sbom",
+          "version": "1"
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "argusos-npm-darwin-arm64-0.2.1",
+      "type": "application",
+      "name": "@hamzakhan2006/argusos",
+      "version": "0.2.1",
+      "purl": "pkg:npm/%40hamzakhan2006/argusos@0.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0282f46b6b74672960f03e85910d0c99176f45be52125f3d689eaa6bcdf8094f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "argusos:artifact:tarball",
+          "value": "hamzakhan2006-argusos-0.2.1.tgz"
+        },
+        {
+          "name": "argusos:artifact:sha256",
+          "value": "0282f46b6b74672960f03e85910d0c99176f45be52125f3d689eaa6bcdf8094f"
+        },
+        {
+          "name": "argusos:source:commit",
+          "value": "c74b3ae370d8ff1655ece0ee1b22150f5424afb2"
+        },
+        {
+          "name": "argusos:platform",
+          "value": "darwin-arm64"
+        },
+        {
+          "name": "argusos:node-engine",
+          "value": ">=18"
+        },
+        {
+          "name": "argusos:sqlite:version",
+          "value": "3.54.1"
+        },
+        {
+          "name": "argusos:publication",
+          "value": "npm-registry"
+        },
+        {
+          "name": "argusos:provenance",
+          "value": "npm SLSA v1"
+        },
+        {
+          "name": "argusos:packaging-note",
+          "value": "0.2.1 packaging patch; native CLI reports 0.2.0"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "argus-native-darwin-arm64-0.2.1",
+      "type": "application",
+      "name": "argus",
+      "version": "0.2.0",
+      "purl": "pkg:generic/argus@0.2.0?os=darwin&arch=arm64",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "534c5c49b212d649eea04e1a084dd7a1868f1b007691bcf929c9fa462fca6963"
+        }
+      ],
+      "properties": [
+        {
+          "name": "argusos:sqlite:version",
+          "value": "3.54.1"
+        },
+        {
+          "name": "argusos:path",
+          "value": "vendor/darwin-arm64/argus"
+        }
+      ]
+    },
+    {
+      "bom-ref": "sqlite-bundled-npm-0.2.1",
+      "type": "library",
+      "name": "sqlite",
+      "version": "3.54.1",
+      "purl": "pkg:generic/sqlite@3.54.1",
+      "properties": [
+        {
+          "name": "argusos:bundled",
+          "value": "true"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "argusos-npm-darwin-arm64-0.2.1",
+      "dependsOn": [
+        "argus-native-darwin-arm64-0.2.1",
+        "sqlite-bundled-npm-0.2.1"
+      ]
+    }
+  ]
+}

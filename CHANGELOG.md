@@ -3,6 +3,27 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
+## [npm 0.2.1 packaging patch] — trusted publishing and provenance (2026-12-13)
+
+The native application remains **0.2.0**; this is an npm packaging patch containing the same verified CLI.
+
+### Fixed
+
+- Added exact `repository`, `homepage` and `bugs` metadata to `packages/npm/argusos/package.json`, satisfying npm
+  trusted-publishing repository matching.
+- Updated `npm-publish.yml` to install npm **11.12.1** (trusted publishing requires ≥11.5.1), verify the package
+  metadata, upload the exact built tarball, and publish that file directly with provenance.
+- Pinned the remaining CI actions to immutable commits.
+
+### Published
+
+- `@hamzakhan2006/argusos@0.2.1` through GitHub Actions OIDC.
+- Trusted publisher status: **Valid**.
+- npm provenance: **SLSA v1 verified**.
+- Tarball: 2,069,196 bytes, SHA-256
+  `0282f46b6b74672960f03e85910d0c99176f45be52125f3d689eaa6bcdf8094f`.
+- Clean installation and 11/11 installation checks passed from the registry tarball.
+
 ## [Final distribution completion] — npm, Docker Hub and registry signing (2026-12-13)
 
 Application remains **0.2.0**.

@@ -31,6 +31,7 @@
 | [`reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md`](reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md) | engineers | Dockerfile, base contents, runtime assumptions |
 | [`reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md`](reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md) | reviewers | 21-check container contract |
 | [`reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md`](reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md) | security | SBOM/scan/sign/provenance status |
+| [`reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md`](reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md) | everyone | final hardening, trusted publishing, provenance and all-green verification |
 | [`reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`](reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md) | everyone | npm, Docker Hub, image signing and end-to-end verification |
 | [`reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`](reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md) | everyone | v0.9 release/signing history; superseded distribution status |
 | [`reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`](reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md) | everyone | SBOMs, image scans, provenance, signing/npm/Docker readiness |

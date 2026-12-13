@@ -104,9 +104,11 @@ Additional manual-only workflows:
 - `.github/workflows/sign-release.yml` downloads a Docker validation run's archives and creates keyless Sigstore
   blob signatures. It was executed in run
   <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532>; both signatures independently verify.
-- `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package; its dry run passed in run
-  `49115048091`. The package was subsequently published manually with 2FA. A trusted publisher is configured for
-  `MHK-ctrl/ArgusOS` / `npm-publish.yml` and awaits its first OIDC-validated publication.
+- `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package, uploads the exact tarball, and publishes
+  it through npm trusted publishing when explicitly confirmed. The `0.2.1` packaging patch was published with OIDC
+  in run <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49129236998>; npm reports the trusted publisher as
+  **Valid** and the package has verified SLSA provenance. The workflow installs npm 11.12.1 and verifies the
+  package's `repository.url` before publishing.
 - `.github/workflows/docker-publish.yml` pushes the verified release archives to Docker Hub, creates the
   multi-arch manifest, and signs the registry digests. It ran successfully in
   <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49122472161> using the repository secret

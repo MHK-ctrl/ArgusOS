@@ -5,13 +5,14 @@ user data, local filesystem paths or private reports.
 
 ## SBOMs (`artifacts/sbom/`)
 
-All files are CycloneDX 1.7 JSON, validated against the official schema.
+All files are CycloneDX 1.7 JSON, validated against the official schema. Six files cover the immutable 0.2.0 artifacts plus the current npm 0.2.1 packaging patch.
 
 | File | Subject |
 |---|---|
 | `argusos-0.2.0-rust.cdx.json` | Rust workspace dependencies from `Cargo.lock` |
 | `argusos-0.2.0-desktop.cdx.json` | Tauri/React desktop dependencies |
-| `argusos-0.2.0-npm-darwin-arm64.cdx.json` | npm package, native binary and bundled SQLite |
+| `argusos-0.2.0-npm-darwin-arm64.cdx.json` | npm 0.2.0 package, native binary and bundled SQLite |
+| `argusos-0.2.1-npm-darwin-arm64.cdx.json` | npm 0.2.1 packaging patch, native binary and SQLite |
 | `argusos-0.2.0-linux-amd64.cdx.json` | Docker image `sha256:939d6047…` |
 | `argusos-0.2.0-linux-arm64.cdx.json` | Docker image `sha256:5f8b13d3…` |
 

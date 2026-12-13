@@ -8,8 +8,9 @@ and tested, **partial** means shipped with a documented gap, **planned** means n
 Published `@hamzakhan2006/argusos@0.2.0` to npm with the exact verified tarball checksum and 11/11 installation
 checks. Published `hamza27khan/argusos:0.2.0` to Docker Hub with native AMD64/ARM64 architecture tags and a
 verified multi-arch manifest; native pull/runtime checks passed. Both registry images and the manifest have
-verified keyless Cosign signatures. The npm trusted publisher is configured but awaits its first OIDC-validated
-publication. See `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
+verified keyless Cosign signatures. The `0.2.1` npm packaging patch added repository metadata, was published
+through GitHub Actions OIDC with SLSA provenance, and validated the trusted publisher. See
+`docs/reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md`.
 
 ## v0.9 — Final release execution — **done (conditional public release)**
 

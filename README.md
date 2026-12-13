@@ -116,8 +116,9 @@ Status: **published to the public npm registry** as
 [`@hamzakhan2006/argusos@0.2.1`](https://www.npmjs.com/package/@hamzakhan2006/argusos). The `0.2.1` patch is a
 packaging-only follow-up containing the verified `argus 0.2.0` CLI; the immutable `0.2.0` npm tarball remains
 available. The patch adds the exact GitHub repository metadata required for trusted publishing and is published
-through GitHub Actions OIDC with provenance. A GitHub Actions trusted publisher is configured for
-`MHK-ctrl/ArgusOS` / `npm-publish.yml`.
+through GitHub Actions OIDC with SLSA provenance. The GitHub Actions trusted publisher for
+`MHK-ctrl/ArgusOS` / `npm-publish.yml` is **Valid** after the `0.2.1` OIDC publication. Published tarball
+SHA-256: `0282f46b6b74672960f03e85910d0c99176f45be52125f3d689eaa6bcdf8094f`.
 
 ```bash
 npm install -g @hamzakhan2006/argusos
@@ -164,7 +165,7 @@ Registry identities:
 
 Mount host documents explicitly and read-only (`-v "$PWD/docs:/workspace:ro"`); never mount the home directory or
 the Docker socket. See `packaging/docker/README.md`, the Docker runbook and
-`docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md` for image IDs, registry digests, checksums, SBOMs,
+`docs/reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md` for image IDs, registry digests, checksums, SBOMs,
 scan counts, signatures, provenance and publication status.
 
 ### Distribution status
@@ -175,19 +176,19 @@ scan counts, signatures, provenance and publication status.
 | npm package `0.2.1`, `darwin-arm64` | Locally, patched CLI | **11 install + 9 launcher checks** | **Yes** (npm registry) |
 | Docker image, `linux/amd64` | **GitHub Actions, native** | **21 / 21** + native pull runtime | **Yes** (Docker Hub) |
 | Docker image, `linux/arm64` | **GitHub Actions, native** | **21 / 21** + native pull runtime | **Yes** (Docker Hub) |
-| SBOMs (Rust, npm, desktop, both images) | Locally + CI | **CycloneDX 1.7 schema validated** | **Yes** (`artifacts/sbom/`) |
+| SBOMs (Rust, npm 0.2.0/0.2.1, desktop, both images) | Locally + CI | **CycloneDX 1.7 schema validated** | **Yes** (`artifacts/sbom/`) |
 | Image vulnerability scan | Locally + CI | **0 critical/high**; 26 medium / 12 low / 3 unknown | **Yes** (`artifacts/security/`) |
 | Build provenance | GitHub Actions | **SLSA v1 attestations verified** | **Yes** (GitHub attestation API) |
 | Keyless archive signatures | GitHub Actions | **Executed; Cosign `Verified OK`** | **Yes** (`artifacts/signatures/`, release assets) |
 | GitHub release `v0.2.0` | GitHub | **Published with verified assets** | **Yes** |
 | Docker image + manifest signatures | GitHub Actions | **Executed; Cosign verify passed** | **Yes** (Docker Hub) |
-| npm package | npm registry | **Published; exact checksum and install verified** | **Yes** |
-| npm trusted publisher | npm settings | **Configured; pending first OIDC validation** | Prepared |
+| npm package `0.2.1` | npm registry | **Published; exact checksum, provenance and install verified** | **Yes** |
+| npm trusted publisher | npm settings | **Valid; OIDC provenance verified** | **Yes** |
 | Docker Hub / npm registry | — | **Published** | **Yes** |
 
 The Docker validation workflow has passed on the public repository. The npm package and Docker images are live
 on their public registries. “Published” is used only for artifacts actually available from the registry. The full
-evidence record is `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
+evidence record is `docs/reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md`.
 
 ## Privacy defaults
 
@@ -248,9 +249,9 @@ Application **v0.2.0** (security hardening), with the **final public distributio
 source and release, npm package `@hamzakhan2006/argusos@0.2.1` (packaging patch for the `0.2.0` CLI), Docker Hub `hamza27khan/argusos:0.2.0` with
 native AMD64/ARM64 images and a verified multi-arch manifest, a Debian 13 distroless runtime with 0 critical/high
 image findings, validated SBOMs, verified build provenance, verified keyless archive and registry image signatures.
-The npm trusted publisher is configured but awaits its first OIDC-validated publication. See `CHANGELOG.md`,
+The npm trusted publisher is **Valid** after the OIDC-published `0.2.1` packaging patch; SLSA provenance is verified. See `CHANGELOG.md`,
 `ROADMAP.md`, `docs/releases/v0.2.0.md` and
-`docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
+`docs/reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md`.
 
 ## Documentation
 

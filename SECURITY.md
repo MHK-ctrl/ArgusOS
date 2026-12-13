@@ -84,9 +84,10 @@ was pushed, so no registry digest exists. The bundled SQLite was updated to **3.
 Docker is still not installed on the development Mac. The npm package
 [`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos) and the Docker Hub image
 [`hamza27khan/argusos:0.2.0`](https://hub.docker.com/r/hamza27khan/argusos) are publicly published. The registry
-images and multi-arch manifest have verified keyless Cosign signatures. The first npm publication used the owner’s
-2FA-authenticated session; the GitHub Actions trusted publisher is configured but awaits its first OIDC-validated
-publication. See `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
+images and multi-arch manifest have verified keyless Cosign signatures. The first `0.2.0` npm publication used the
+owner’s 2FA-authenticated session; the subsequent `0.2.1` packaging patch was published through GitHub Actions
+OIDC, validated the trusted publisher, and carries verified SLSA provenance. See
+`docs/reports/ARGUSOS_FINAL_HARDENING_AND_DISTRIBUTION_CLOSURE_REPORT.md`.
 
 ## Reporting a vulnerability
 

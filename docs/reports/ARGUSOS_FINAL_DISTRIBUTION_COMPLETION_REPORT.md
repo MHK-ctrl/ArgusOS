@@ -9,11 +9,10 @@
 
 ## A. Overall verdict
 
-**DISTRIBUTION COMPLETE WITH LIMITATIONS** — npm, Docker Hub, GitHub and keyless signing are publicly available
-and independently verified. The remaining limitation is npm trusted-publisher validation: the trusted publisher
-is configured, but `0.2.0` was first published through the owner’s 2FA-authenticated npm session, so the OIDC
-configuration still needs its first successful OIDC publication. No npm provenance attestation was generated for
-the manual first publication.
+**DISTRIBUTION COMPLETE WITH ACCEPTED LIMITATIONS** — npm, Docker Hub, GitHub and keyless signing are publicly
+available and independently verified. The trusted publisher is now **Valid** after the OIDC-published `0.2.1`
+packaging patch, which also carries verified SLSA provenance. Remaining limitations are the informational
+unmaintained `chrono` transitive lockfile entry and the unsigned desktop preview.
 
 ## B. npm
 
@@ -22,23 +21,22 @@ the manual first publication.
 | Authenticated account | `hamzakhan2006` |
 | Scope ownership | **Verified** — the account already owns `@hamzakhan2006/launchproof`; Safari was signed in as `hamzakhan2006` |
 | Package | `@hamzakhan2006/argusos` |
-| Version / dist-tag | `0.2.0` / `latest` |
+| Version / dist-tag | `0.2.1` packaging patch (native CLI `0.2.0`) / `latest` |
 | Package URL | <https://www.npmjs.com/package/@hamzakhan2006/argusos> |
-| First publication | 2026-12-13T14:11:18.265Z |
+| First publication | `0.2.0`: 2026-12-13T14:11:18.265Z; `0.2.1`: OIDC packaging patch |
 | Platform | `darwin-arm64` only |
-| Published tarball | 2,019,134 bytes |
-| Published tarball SHA-256 | `6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2` |
+| Published tarball | 2,069,196 bytes (`0.2.1`) |
+| Published tarball SHA-256 | `0282f46b6b74672960f03e85910d0c99176f45be52125f3d689eaa6bcdf8094f` (`0.2.1`) |
 | Installation test | **11/11 passed** from the registry download |
 | Launcher tests | **9/9 passed** |
-| Trusted publisher | Configured for `MHK-ctrl/ArgusOS` / `npm-publish.yml`; **Pending validation** |
-| npm provenance | **Not generated** for the manual first publication |
+| Trusted publisher | **Valid** for `MHK-ctrl/ArgusOS` / `npm-publish.yml` |
+| npm provenance | **SLSA v1 verified** for `0.2.1` |
 
-The registry tarball was downloaded independently and is byte-identical to the verified GitHub release asset. The
-npm publication output created a temporary `0.0.0-stage` holding version, then released the real `0.2.0` after
-registry processing; the final registry document has `latest = 0.2.0` and the page now displays `0.2.0`.
-
-Trusted-publisher permission includes **npm publish** and **npm stage publish**. npm states the configuration must
-complete its first successful publication by **2026-12-15 14:16 UTC** or it expires.
+The immutable `0.2.0` tarball remains available and matches its original checksum. The `0.2.1` packaging patch
+adds exact repository metadata, was published through GitHub Actions OIDC, and is byte-identical between the
+workflow artifact and the registry tarball. `npm audit signatures` reports one verified registry signature and one
+verified attestation; the SLSA v1 statement names `MHK-ctrl/ArgusOS`, `npm-publish.yml`, and source commit
+`c74b3ae370d8ff1655ece0ee1b22150f5424afb2`.
 
 ## C. Docker Hub
 
@@ -118,18 +116,15 @@ docs-only update on `main`; the release assets and Docker source commit are unch
 
 ## G. Remaining blockers and limits
 
-1. **npm trusted-publisher validation**
-   - The trusted publisher is configured for `MHK-ctrl/ArgusOS` / `npm-publish.yml`.
-   - It is **pending** because `0.2.0` was published through the 2FA CLI session before the trusted publisher
-     existed.
-   - Validating it requires a successful OIDC publication. No new version was created solely to force validation.
-   - Smallest next action: before the 2026-12-15 expiry, publish the next real npm version through the configured
-     GitHub Actions workflow. No new version is justified for 0.2.0 itself.
+1. **npm trusted-publisher validation — resolved**
+   - The `0.2.1` packaging patch was published through `npm-publish.yml` using OIDC.
+   - The trusted publisher is now **Valid**.
+   - npm provenance is verified as SLSA v1.
 
-2. **npm provenance**
-   - The manual first publication did not generate an npm provenance attestation.
-   - Future trusted-publisher publications from the public repository will generate provenance automatically.
-   - The npm tarball itself is checksum-verified and byte-identical to the release asset.
+2. **npm provenance — resolved for 0.2.1**
+   - The immutable `0.2.0` tarball predates trusted publishing and has no npm provenance.
+   - The current `0.2.1` package has a verified npm attestation and SLSA v1 provenance.
+   - The `0.2.1` tarball is checksum-verified and byte-identical to the workflow artifact.
 
 3. **Docker credential hygiene**
    - Docker Hub publication uses a scoped repository token stored only as the Actions secret
