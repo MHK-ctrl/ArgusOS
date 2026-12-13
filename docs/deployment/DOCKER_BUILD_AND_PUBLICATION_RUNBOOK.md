@@ -173,9 +173,10 @@ The archive is a Docker image archive, not a registry digest. No image exists on
 
 ## 7. Docker Hub release (owner-approved only)
 
-Namespace and repository ownership must be confirmed. No namespace is invented here. The expected name is
-`hamzakhan2006`, but Docker Hub returned no public namespace record during the v0.8 check; ownership cannot be
-confirmed without an owner login.
+Namespace and repository ownership must be confirmed. No namespace is invented here. The intended name is
+`hamzakhan2006`, but Docker Hub returned no public namespace record. The authenticated account during the v0.9
+check is `hamza27khan`; pushing to that different namespace was not authorized, so no image was published. The
+owner must either sign in to `hamzakhan2006` or explicitly approve `hamza27khan/argusos` as the release namespace.
 
 Publish the exact verified archives and build the manifest from their registry digests. Do not rebuild one
 architecture twice, and never use one architecture's digest for both entries.
@@ -231,12 +232,23 @@ gh attestation verify argusos-amd64.tar --repo MHK-ctrl/ArgusOS
 gh attestation verify argusos-arm64.tar --repo MHK-ctrl/ArgusOS
 ```
 
-Keyless archive signing is prepared in `.github/workflows/sign-release.yml` but has **not** been run. It uses
-GitHub Actions OIDC and the public Sigstore transparency log; it requires the manual confirmation input `sign`.
-Run it only after owner approval. After an approved registry push, image signing must target the registry digest:
+Keyless archive signing was executed in `.github/workflows/sign-release.yml` run
+<https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532> using GitHub Actions OIDC and the public Sigstore
+transparency log. Both signatures independently verify with Cosign v3.1.6. Bundles are in
+`artifacts/signatures/` and attached to the GitHub release.
 
 ```bash
-# After an approved push; this is not executed by the v0.8 pipeline.
+cosign verify-blob \
+  --bundle argusos-amd64.tar.sigstore.json \
+  --certificate-identity "https://github.com/MHK-ctrl/ArgusOS/.github/workflows/sign-release.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  argusos-amd64.tar
+```
+
+After an approved registry push, image signing must target the registry digest:
+
+```bash
+# After an approved push; this was not executed because no registry push occurred.
 cosign sign --yes "$REGISTRY_IMAGE@$IMAGE_DIGEST"
 cosign attest --yes --predicate argusos.cyclonedx.json --type cyclonedx \
   "$REGISTRY_IMAGE@$IMAGE_DIGEST"
@@ -255,7 +267,8 @@ signature, registry digest or registry attestation exists today.
 - `/data` is writable and unencrypted.
 - The configured non-root UID is 65532; actual process UID is not independently observable in a shell-less
   Distroless image without adding a probe.
-- The archives are unsigned; keyless signing is prepared but not run. No registry image signature exists.
+- The archives are signed with verified keyless Sigstore bundles. No registry image signature exists because no
+  image was pushed.
 - Neither architecture has been built or runtime-tested locally; verification is from native GitHub runners.
 - A Docker mount does **not** approve a folder. The ArgusOS PermissionBroker and one-shot approvals remain
   authoritative.

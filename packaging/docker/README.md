@@ -4,13 +4,14 @@ This directory contains the packaging for a **headless ArgusOS CLI image**. It i
 `argus` commands used by the desktop application, without the Tauri window, React frontend, Node.js or any desktop
 tooling.
 
-> **Status: verified in GitHub Actions.** No image has been pushed, no Docker Hub repository exists and nothing is
-> published. Docker is not installed on the current development machine, so the image has **not been built or
-> executed locally**. Native `linux/amd64` and `linux/arm64` builds and the full **21/21** runtime contract have
-> passed on GitHub-hosted native runners. The latest successful run and its artifacts are linked from GitHub Actions.
+> **Status: verified in GitHub Actions; published as GitHub release archives, not Docker Hub images.** No image has
+> been pushed, no Docker Hub repository exists and no registry digest exists. Docker is not installed on the current
+> development machine, so the image has **not been built or executed locally**. Native `linux/amd64` and
+> `linux/arm64` builds and the full **21/21** runtime contract have passed on GitHub-hosted native runners. The
+> archives and independently verified keyless signatures are attached to the GitHub release.
 >
 > The images contain bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` remediation. See
-> `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
+> `docs/reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`.
 
 | Gate | Status |
 |---|---|
@@ -20,7 +21,10 @@ tooling.
 | 21 runtime checks per architecture | **21 / 21 each** |
 | CI workflow configured | Yes |
 | CI workflow executed | **Yes** |
-| Published to Docker Hub | **No** |
+| Keyless archive signatures | **Yes, Cosign `Verified OK`** |
+| Docker image signatures | **No** (no registry digest) |
+| Published to Docker Hub | **No** (namespace mismatch: authenticated `hamza27khan`) |
+| Attached to GitHub release | **Yes** |
 
 ## What the image contains
 
@@ -64,8 +68,7 @@ unapproved mounted folder, exit-code propagation, credential hygiene and absence
 pre-existing volume or container and exits 2 when Docker is unavailable.
 
 The workflow publishes per-architecture image IDs, sizes, archive SHA-256 values, CycloneDX SBOMs and Trivy
-reports as build artifacts. The v0.8 report records the exact verified identities for the current release
-candidate.
+reports as build artifacts. The v0.9 report records the exact verified identities for the current release.
 
 There is no `docker pull` command that works today. The future registry name is a placeholder:
 
@@ -267,10 +270,11 @@ docker load -i argusos-arm64.tar
 docker image inspect argusos:0.2.0-arm64-ci
 ```
 
-The workflow now produces SBOMs, image vulnerability scans and GitHub build-provenance attestations. Keyless
-archive signing is prepared in `.github/workflows/sign-release.yml` but has **not** been run. No image signature,
-registry digest, Docker Hub push or package publication exists. The Rust dependency audit is green with 0
-vulnerabilities and one informational unmaintained warning.
+The workflow produces SBOMs, image vulnerability scans and GitHub build-provenance attestations. Keyless archive
+signing was executed in `.github/workflows/sign-release.yml` run `49114984532`; both bundles verify with Cosign and
+are attached to the GitHub release. No image signature, registry digest or Docker Hub push exists. The npm tarball
+is a release asset, not a registry package. The Rust dependency audit is green with 0 vulnerabilities and one
+informational unmaintained warning.
 
 ## Docker Hub publication procedure (owner-approved only)
 

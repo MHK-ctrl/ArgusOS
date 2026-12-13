@@ -3,6 +3,38 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
+## [v0.9 final release execution] — GitHub release, signing, blocked registry publications (2026-12-13)
+
+Application remains **0.2.0**.
+
+### Added
+
+- Executed keyless Sigstore archive signing through `.github/workflows/sign-release.yml` using GitHub Actions OIDC.
+  Both archive signatures independently verify with Cosign v3.1.6 against the exact SHA-256 values and workflow
+  identity. Bundles are in `artifacts/signatures/` and attached to the release.
+- Published GitHub tag and release `v0.2.0` with the two Docker archives, npm tarball, five SBOMs, scan summary,
+  verification instructions, signature bundles and checksums.
+- `docs/reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`,
+  `docs/releases/v0.2.0-verification.md`, and the release asset manifest.
+
+### Verified
+
+- General CI and Docker validation remain green. Final images have **0 critical/high**, 26 medium, 12 low and 3
+  unknown findings; the pinned Debian 13 base digest is unchanged and no fixed trixie package is available for the
+  remaining advisories.
+- Both archives retain their original SHA-256 values and SLSA v1 provenance.
+- npm tarball remains 2,019,134 bytes / `6e754c95…` with SQLite 3.54.1, 9/9 launcher and 11/11 installation checks.
+- npm dry-run workflow completed successfully without publishing.
+
+### Blocked, not claimed
+
+- **npm registry publication:** no authenticated npm session, expired local token, unconfirmed `@hamzakhan2006`
+  scope ownership, and no trusted-publisher configuration. The tarball is a release asset only.
+- **Docker Hub publication:** Docker Hub is authenticated as `hamza27khan`, while the intended `hamzakhan2006`
+  namespace has no public record and is not owned by that account. No repository or registry credential is
+  available for the intended namespace, and pushing to a different namespace was not authorized. No registry
+  digest or image signature exists. Docker archives are release assets that must be loaded with `docker load`.
+
 ## [v0.8 supply-chain milestone] — SBOMs, image scans, provenance, distribution readiness (2026-12-13)
 
 Application remains **0.2.0**. Nothing was published to npm, Docker Hub or GitHub Releases; no tag was created.

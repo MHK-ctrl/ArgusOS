@@ -31,12 +31,14 @@
 | [`reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md`](reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md) | engineers | Dockerfile, base contents, runtime assumptions |
 | [`reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md`](reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md) | reviewers | 21-check container contract |
 | [`reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md`](reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md) | security | SBOM/scan/sign/provenance status |
+| [`reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`](reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md) | everyone | final release, signing, npm/Docker blockers, verification |
 | [`reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`](reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md) | everyone | SBOMs, image scans, provenance, signing/npm/Docker readiness |
-| [`../artifacts/README.md`](../artifacts/README.md) | reviewers | schema-validated SBOMs, sanitized scan reports, provenance verification |
+| [`../artifacts/README.md`](../artifacts/README.md) | reviewers | SBOMs, scan reports, signatures and provenance verification |
 | [`reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`](reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md) | everyone | v0.7 verified public source, CI, Docker and npm evidence |
 | [`deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md`](deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md) | operators | build, test, persist, handoff, publish |
-| [`releases/v0.2.0.md`](releases/v0.2.0.md) | everyone | draft release notes; not tagged or published |
-| [`releases/v0.2.0-assets.md`](releases/v0.2.0-assets.md) | release owners | prepared asset manifest and checksums |
+| [`releases/v0.2.0.md`](releases/v0.2.0.md) | everyone | published release notes and limitations |
+| [`releases/v0.2.0-verification.md`](releases/v0.2.0-verification.md) | users | checksum, signature, provenance and load instructions |
+| [`releases/v0.2.0-assets.md`](releases/v0.2.0-assets.md) | release owners | published asset manifest and checksums |
 | [`../packages/npm/argusos/README.md`](../packages/npm/argusos/README.md) | npm users | install, use, limitations |
 | [`../packaging/docker/README.md`](../packaging/docker/README.md) | container users | image, volume, network, publishing |
 | [`../packaging/linux/README.md`](../packaging/linux/README.md) | packagers | Linux plan (not built) |

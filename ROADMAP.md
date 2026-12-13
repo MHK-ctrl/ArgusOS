@@ -3,6 +3,14 @@
 Phase numbering follows the original project brief. Status is deliberately conservative: **done** means implemented
 and tested, **partial** means shipped with a documented gap, **planned** means not present.
 
+## v0.9 — Final release execution — **done (conditional public release)**
+
+Published GitHub tag/release `v0.2.0` with verified Docker archives, npm tarball, SBOMs, scan evidence, build
+provenance and independently verified keyless archive signatures. Reviewed the remaining Debian 13 findings
+against the current base digest and Debian tracker; no fixed trixie package exists, and the images remain at
+0 critical/high. npm registry and Docker Hub publication are blocked by missing account authentication and are
+explicitly not claimed. See `docs/reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`.
+
 ## v0.8 — Supply-chain assurance & distribution readiness — **done (release package prepared)**
 
 Generated and schema-validated CycloneDX SBOMs for the Rust source, desktop dependencies, npm package and both

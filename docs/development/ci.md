@@ -99,12 +99,15 @@ The image jobs receive only `contents: read`, `id-token: write` and `attestation
 permissions remain `contents: read`. The arm64 runner label is available; if it is not in a future repository, use
 an explicitly labelled emulation fallback. See `packaging/docker/README.md` and `.github/workflows/docker-validation.yml`.
 
-Two additional workflows are manual-only and have not run:
+Two additional workflows are manual-only:
 
 - `.github/workflows/sign-release.yml` downloads a Docker validation run's archives and creates keyless Sigstore
-  blob signatures. It requires the confirmation input `sign`.
-- `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package; it publishes only with
-  `dry_run=false`, `confirmation=publish`, and an npm trusted-publisher configuration.
+  blob signatures. It was executed in run
+  <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532>; both signatures independently verify. It
+  requires the confirmation input `sign`.
+- `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package; its dry run passed in run
+  `49115048091`. A real publish requires `dry_run=false`, `confirmation=publish`, and an npm trusted-publisher
+  configuration, which is not available.
 
 Neither workflow stores a long-lived signing or registry credential.
 

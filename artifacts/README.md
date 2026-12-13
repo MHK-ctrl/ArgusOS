@@ -1,6 +1,6 @@
 # ArgusOS 0.2.0 supply-chain evidence
 
-This directory contains public, sanitized evidence for the v0.8 release package. It contains no credentials,
+This directory contains public, sanitized evidence for the v0.9 release package. It contains no credentials,
 user data, local filesystem paths or private reports.
 
 ## SBOMs (`artifacts/sbom/`)
@@ -39,7 +39,7 @@ Final results for both architectures:
 - **3 unknown**
 
 The remaining findings are base-image packages with no fixed Debian 13 package at scan time. The shipped binary
-dynamically references glibc and `libgcc_s`; it does not reference `libstdc++`, `libgomp` or OpenSSL. See the v0.8
+dynamically references glibc and `libgcc_s`; it does not reference `libstdc++`, `libgomp` or OpenSSL. See the v0.9
 report for reachability notes and the accepted-risk rationale.
 
 ```bash
@@ -47,6 +47,25 @@ cd artifacts/security
 shasum -a 256 -c SHA256SUMS
 jq '{scanner,images:[.images[]|{platform,image_id,counts}]}' SCAN_SUMMARY.json
 ```
+
+## Signatures (`artifacts/signatures/`)
+
+Both Docker archives have keyless Sigstore bundles created by `.github/workflows/sign-release.yml` run
+<https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532>. Cosign v3.1.6 independently returned
+**Verified OK** for both archives against the workflow identity and exact SHA-256 values. See
+`artifacts/signatures/README.md`.
+
+```bash
+cd artifacts/signatures
+shasum -a 256 -c SHA256SUMS
+cosign verify-blob \
+  --bundle argusos-amd64.tar.sigstore.json \
+  --certificate-identity "https://github.com/MHK-ctrl/ArgusOS/.github/workflows/sign-release.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  argusos-amd64.tar
+```
+
+No Docker image signature exists because no image was pushed.
 
 ## Provenance (`artifacts/provenance/`)
 
@@ -69,5 +88,5 @@ The attestation subject SHA-256 must equal:
 - AMD64: `6a5b7da1735bcf78b237fcb9a6d6ef045853ac9811a38cdf21c405571d558790`
 - ARM64: `bbe48882491957629c6cd4f852e8d968334bb920582946849156a69befad68db`
 
-No archive signature exists. Keyless signing is prepared in `.github/workflows/sign-release.yml` but has not been
-run, and no registry digest exists because no image was pushed.
+The archives are signed with independently verified keyless bundles. No registry digest or Docker image signature
+exists because no image was pushed.
