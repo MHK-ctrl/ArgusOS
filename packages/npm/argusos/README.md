@@ -6,14 +6,13 @@ CLI is not reimplemented in JavaScript.
 
 ## Status
 
-**Local tarball only — not published to the npm registry.**
+**Published to the public npm registry** as
+[`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos).
 
-The intended future registry identity is `@hamzakhan2006/argusos`. The package name currently has no public
-registry document, but scope ownership cannot be verified without authenticating. Do not treat the command below
-as available until an owner-approved publish and a successful install have actually happened:
+The published tarball is byte-identical to the verified GitHub release asset, SHA-256
+`6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2`. Install it with:
 
 ```bash
-# Future registry command — not available yet
 npm install -g @hamzakhan2006/argusos
 ```
 
@@ -107,7 +106,7 @@ npm install -g ./hamzakhan2006-argusos-0.2.0.tgz
 argus version
 ```
 
-For a future registry release:
+For the public registry release:
 
 ```bash
 npm update -g @hamzakhan2006/argusos

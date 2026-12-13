@@ -99,17 +99,24 @@ The image jobs receive only `contents: read`, `id-token: write` and `attestation
 permissions remain `contents: read`. The arm64 runner label is available; if it is not in a future repository, use
 an explicitly labelled emulation fallback. See `packaging/docker/README.md` and `.github/workflows/docker-validation.yml`.
 
-Two additional workflows are manual-only:
+Additional manual-only workflows:
 
 - `.github/workflows/sign-release.yml` downloads a Docker validation run's archives and creates keyless Sigstore
   blob signatures. It was executed in run
-  <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532>; both signatures independently verify. It
-  requires the confirmation input `sign`.
+  <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49114984532>; both signatures independently verify.
 - `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package; its dry run passed in run
-  `49115048091`. A real publish requires `dry_run=false`, `confirmation=publish`, and an npm trusted-publisher
-  configuration, which is not available.
+  `49115048091`. The package was subsequently published manually with 2FA. A trusted publisher is configured for
+  `MHK-ctrl/ArgusOS` / `npm-publish.yml` and awaits its first OIDC-validated publication.
+- `.github/workflows/docker-publish.yml` pushes the verified release archives to Docker Hub, creates the
+  multi-arch manifest, and signs the registry digests. It ran successfully in
+  <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49122472161> using the repository secret
+  `DOCKERHUB_TOKEN`.
+- `.github/workflows/docker-verify.yml` pulls the public multi-arch image on native AMD64/ARM64 runners, runs the
+  CLI/status/no-shell checks, and verifies image and manifest signatures. It passed in
+  <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49122825213>.
 
-Neither workflow stores a long-lived signing or registry credential.
+The signing and npm workflows do not use long-lived signing credentials. Docker Hub requires a scoped repository
+access token, stored only as an Actions secret; rotate or revoke it after the release.
 
 ## Notes
 

@@ -3,6 +3,26 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
+## [Final distribution completion] — npm, Docker Hub and registry signing (2026-12-13)
+
+Application remains **0.2.0**.
+
+### Published
+
+- npm: [`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos), tarball
+  SHA-256 `6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2`, 11/11 install checks.
+- Docker Hub: [`hamza27khan/argusos:0.2.0`](https://hub.docker.com/r/hamza27khan/argusos), public, with
+  AMD64/ARM64 architecture tags and a verified multi-arch manifest.
+- Both registry images and the manifest have keyless Cosign signatures verified against their exact digests.
+- Native AMD64/ARM64 pull, CLI, schema and no-shell checks passed against the public image.
+
+### Notes
+
+- The first npm `0.2.0` publication used the owner’s 2FA-authenticated session. A GitHub Actions trusted
+  publisher is configured for `MHK-ctrl/ArgusOS` / `npm-publish.yml` and awaits its first OIDC-validated publish.
+- No npm provenance was generated for the manual first publication.
+- No moving `0.2` or `latest` Docker tag was created.
+
 ## [v0.9 final release execution] — GitHub release, signing, blocked registry publications (2026-12-13)
 
 Application remains **0.2.0**.

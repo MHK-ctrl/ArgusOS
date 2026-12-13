@@ -169,50 +169,45 @@ docker image ls
 docker image inspect argusos:0.2.0-arm64-ci
 ```
 
-The archive is a Docker image archive, not a registry digest. No image exists on Docker Hub.
+The archive is a Docker image archive. The public registry image is documented in section 7.
 
-## 7. Docker Hub release (owner-approved only)
+## 7. Published Docker Hub release
 
-Namespace and repository ownership must be confirmed. No namespace is invented here. The intended name is
-`hamzakhan2006`, but Docker Hub returned no public namespace record. The authenticated account during the v0.9
-check is `hamza27khan`; pushing to that different namespace was not authorized, so no image was published. The
-owner must either sign in to `hamzakhan2006` or explicitly approve `hamza27khan/argusos` as the release namespace.
+The owner approved `hamza27khan/argusos` as the public Docker Hub identity. The verified archives were published
+by `.github/workflows/docker-publish.yml` in run
+<https://github.com/MHK-ctrl/ArgusOS/actions/runs/49122472161>. The repository is public:
 
-Publish the exact verified archives and build the manifest from their registry digests. Do not rebuild one
-architecture twice, and never use one architecture's digest for both entries.
+<https://hub.docker.com/r/hamza27khan/argusos>
+
+| Reference | Registry digest |
+|---|---|
+| `hamza27khan/argusos:0.2.0-amd64` | `sha256:91cffa63b413f7b1826afb2d141db99d83e515756cf282a6c822d07fb6b2728c` |
+| `hamza27khan/argusos:0.2.0-arm64` | `sha256:2030d42f8f88a46133c2e1eb1af8fda07a8f1ee77c4a7cc46f582e8134ba6091` |
+| `hamza27khan/argusos:0.2.0` | `sha256:6fd2045bb9282b3bd896b621f017ce7da35f8c060210d345be50f6d9fe666427` |
+
+The multi-arch manifest contains exactly `linux/amd64` and `linux/arm64`. No moving `0.2` or `latest` tag was
+created. Native AMD64/ARM64 pull and runtime verification passed in
+<https://github.com/MHK-ctrl/ArgusOS/actions/runs/49122825213>.
 
 ```bash
-# 1. Authenticate interactively; never paste a token into a script.
-docker login
-
-# 2. Load the CI-verified archives and push each architecture.
-docker load -i argusos-amd64.tar
-docker load -i argusos-arm64.tar
-docker tag argusos:0.2.0-amd64-ci <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
-docker tag argusos:0.2.0-arm64-ci <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
-docker push <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
-docker push <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
-
-# 3. Record both registry digests. They differ from local image IDs.
-docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0-amd64
-docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0-arm64
-
-# 4. Create the multi-arch manifest from both immutable digests.
-docker buildx imagetools create \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:0.2.0 \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:0.2 \
-  <DOCKERHUB_NAMESPACE>/argusos@sha256:<AMD64_MANIFEST_DIGEST> \
-  <DOCKERHUB_NAMESPACE>/argusos@sha256:<ARM64_MANIFEST_DIGEST>
-
-# 5. Verify from a clean machine and inspect both platforms.
-docker pull <DOCKERHUB_NAMESPACE>/argusos:0.2.0
-docker run --rm <DOCKERHUB_NAMESPACE>/argusos:0.2.0 version
-docker buildx imagetools inspect <DOCKERHUB_NAMESPACE>/argusos:0.2.0
+docker pull hamza27khan/argusos:0.2.0
+docker run --rm --network none --read-only --cap-drop=ALL \
+  --security-opt no-new-privileges \
+  -e ARGUS_HOME=/data -v argusos-data:/data \
+  hamza27khan/argusos:0.2.0 version
 ```
 
-Recommended tags: immutable `0.2.0`, moving `0.2`, and `latest` only while 0.2 is newest. Never retag published
-bytes. No push, repository creation or tag is part of this milestone. After a push, record the registry digest and
-run the signing workflow or `cosign sign` against the pushed digest; archive signatures alone do not sign an image.
+Keyless image and manifest signatures were created by `docker-publish.yml`; independent verification passed:
+
+```bash
+cosign verify \
+  --certificate-identity "https://github.com/MHK-ctrl/ArgusOS/.github/workflows/docker-publish.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  hamza27khan/argusos@sha256:6fd2045bb9282b3bd896b621f017ce7da35f8c060210d345be50f6d9fe666427
+```
+
+The push uses a scoped Docker Hub repository token stored only as the Actions secret `DOCKERHUB_TOKEN`. Rotate or
+revoke it after the release. Never retag published bytes.
 
 ## 8. Supply-chain gates
 
@@ -245,17 +240,19 @@ cosign verify-blob \
   argusos-amd64.tar
 ```
 
-After an approved registry push, image signing must target the registry digest:
+The published architecture images and multi-arch manifest were signed with keyless Cosign against their exact
+registry digests. Both architecture images and the manifest returned successful Cosign verification.
 
 ```bash
-# After an approved push; this was not executed because no registry push occurred.
-cosign sign --yes "$REGISTRY_IMAGE@$IMAGE_DIGEST"
-cosign attest --yes --predicate argusos.cyclonedx.json --type cyclonedx \
-  "$REGISTRY_IMAGE@$IMAGE_DIGEST"
+# Verify an architecture image or the manifest by digest.
+cosign verify \
+  --certificate-identity "https://github.com/MHK-ctrl/ArgusOS/.github/workflows/docker-publish.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  hamza27khan/argusos@sha256:<IMAGE_OR_MANIFEST_DIGEST>
 ```
 
-Do not add signing secrets to the repository. Prefer keyless OIDC over a long-lived private key. No image
-signature, registry digest or registry attestation exists today.
+Do not add signing secrets to the repository. Prefer keyless OIDC over a long-lived private key. Docker Hub
+publication requires a scoped repository token stored only as an Actions secret; rotate or revoke it after release.
 
 ## 9. Security limitations
 
@@ -267,9 +264,9 @@ signature, registry digest or registry attestation exists today.
 - `/data` is writable and unencrypted.
 - The configured non-root UID is 65532; actual process UID is not independently observable in a shell-less
   Distroless image without adding a probe.
-- The archives are signed with verified keyless Sigstore bundles. No registry image signature exists because no
-  image was pushed.
-- Neither architecture has been built or runtime-tested locally; verification is from native GitHub runners.
+- The archives, both registry image digests and the multi-arch manifest have verified keyless Sigstore signatures.
+- Neither architecture has been built or runtime-tested locally; verification is from native GitHub runners and
+  Docker Hub pull tests.
 - A Docker mount does **not** approve a folder. The ArgusOS PermissionBroker and one-shot approvals remain
   authoritative.
 

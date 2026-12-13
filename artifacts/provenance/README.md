@@ -21,4 +21,4 @@ gh attestation verify argusos-amd64.tar --repo MHK-ctrl/ArgusOS
 gh attestation verify argusos-arm64.tar --repo MHK-ctrl/ArgusOS
 ```
 
-The attestation subject digest must equal the archive SHA-256 above. Verification was performed on 2026-12-13 with `gh` 2.97.0; both archives returned a valid SLSA v1 statement bound to the commit and workflow identity listed here. Keyless archive signatures were also executed and verified; see `artifacts/signatures/`. No image has been pushed to a registry, so no registry digest or registry-level signature exists.
+The attestation subject digest must equal the archive SHA-256 above. Verification was performed on 2026-12-13 with `gh` 2.97.0; both archives returned a valid SLSA v1 statement bound to the commit and workflow identity listed here. Keyless archive signatures were also executed and verified. The published Docker Hub images and multi-arch manifest have separately verified keyless signatures; see `artifacts/signatures/`.

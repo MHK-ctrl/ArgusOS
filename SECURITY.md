@@ -81,10 +81,12 @@ archive digests. **Keyless archive signatures were executed and independently ve
 `artifacts/signatures/` and attached to the GitHub release. There is **no Docker image signature** because no image
 was pushed, so no registry digest exists. The bundled SQLite was updated to **3.54.1** to fix
 `RUSTSEC-2026-0459`; `cargo audit` reports 0 vulnerabilities and one informational unmaintained `chrono` warning.
-Docker is still not installed on the development Mac. npm publication is blocked by missing authentication.
-Docker Hub is authenticated as `hamza27khan`, but the intended `hamzakhan2006` namespace is not owned/available;
-no image was pushed to a different namespace. Neither registry publication is claimed. See
-`docs/reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`.
+Docker is still not installed on the development Mac. The npm package
+[`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos) and the Docker Hub image
+[`hamza27khan/argusos:0.2.0`](https://hub.docker.com/r/hamza27khan/argusos) are publicly published. The registry
+images and multi-arch manifest have verified keyless Cosign signatures. The first npm publication used the owner’s
+2FA-authenticated session; the GitHub Actions trusted publisher is configured but awaits its first OIDC-validated
+publication. See `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
 
 ## Reporting a vulnerability
 

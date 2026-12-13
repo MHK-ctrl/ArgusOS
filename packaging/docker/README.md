@@ -4,14 +4,14 @@ This directory contains the packaging for a **headless ArgusOS CLI image**. It i
 `argus` commands used by the desktop application, without the Tauri window, React frontend, Node.js or any desktop
 tooling.
 
-> **Status: verified in GitHub Actions; published as GitHub release archives, not Docker Hub images.** No image has
-> been pushed, no Docker Hub repository exists and no registry digest exists. Docker is not installed on the current
-> development machine, so the image has **not been built or executed locally**. Native `linux/amd64` and
-> `linux/arm64` builds and the full **21/21** runtime contract have passed on GitHub-hosted native runners. The
-> archives and independently verified keyless signatures are attached to the GitHub release.
+> **Status: published on Docker Hub and as GitHub release archives.** The public multi-arch image is
+> `hamza27khan/argusos:0.2.0`. Docker is not installed on the current development machine, so the image has **not
+> been built or executed locally**. Native `linux/amd64` and `linux/arm64` builds and the full **21/21** runtime
+> contract have passed on GitHub-hosted native runners; native pull/runtime checks also passed against Docker Hub.
+> The registry images and manifest have independently verified keyless signatures.
 >
 > The images contain bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` remediation. See
-> `docs/reports/ARGUSOS_V09_FINAL_RELEASE_EXECUTION_REPORT.md`.
+> `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
 
 | Gate | Status |
 |---|---|
@@ -22,8 +22,8 @@ tooling.
 | CI workflow configured | Yes |
 | CI workflow executed | **Yes** |
 | Keyless archive signatures | **Yes, Cosign `Verified OK`** |
-| Docker image signatures | **No** (no registry digest) |
-| Published to Docker Hub | **No** (namespace mismatch: authenticated `hamza27khan`) |
+| Docker image + manifest signatures | **Yes, Cosign verify passed** |
+| Published to Docker Hub | **Yes** (`hamza27khan/argusos:0.2.0`) |
 | Attached to GitHub release | **Yes** |
 
 ## What the image contains
@@ -68,15 +68,19 @@ unapproved mounted folder, exit-code propagation, credential hygiene and absence
 pre-existing volume or container and exits 2 when Docker is unavailable.
 
 The workflow publishes per-architecture image IDs, sizes, archive SHA-256 values, CycloneDX SBOMs and Trivy
-reports as build artifacts. The v0.9 report records the exact verified identities for the current release.
+reports as build artifacts. The final distribution report records the exact verified registry identities.
 
-There is no `docker pull` command that works today. The future registry name is a placeholder:
+The published multi-arch image is:
 
 ```text
-<DOCKERHUB_NAMESPACE>/argusos:0.2.0
+hamza27khan/argusos:0.2.0
 ```
 
-The namespace must be confirmed by the owner before any publication.
+```bash
+docker pull hamza27khan/argusos:0.2.0
+```
+
+The `hamza27khan` namespace was explicitly approved by the owner for the public release.
 
 ## Run
 
@@ -186,7 +190,7 @@ PermissionBroker, and the broker is not a kernel sandbox. See `SECURITY.md`,
 The runtime is the pinned distroless `cc-debian13:nonroot` index. Registry package metadata and the image scan
 show glibc, `libgcc_s`, `libstdc++`, CA roots and `nonroot:65532`; distroless intentionally provides no shell or
 package manager. This is **base-image content evidence**, not a substitute for the full runtime contract. See
-`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
+`docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
 
 ## Architectures
 
@@ -224,7 +228,7 @@ docker image rm argusos:0.2.0
 docker volume rm argusos-data
 ```
 
-A future registry update would pull a new tag; no registry image exists yet.
+A future registry update would pull a new immutable version tag; `hamza27khan/argusos:0.2.0` is the current public image.
 
 ## Backup and recovery
 
@@ -272,42 +276,40 @@ docker image inspect argusos:0.2.0-arm64-ci
 
 The workflow produces SBOMs, image vulnerability scans and GitHub build-provenance attestations. Keyless archive
 signing was executed in `.github/workflows/sign-release.yml` run `49114984532`; both bundles verify with Cosign and
-are attached to the GitHub release. No image signature, registry digest or Docker Hub push exists. The npm tarball
-is a release asset, not a registry package. The Rust dependency audit is green with 0 vulnerabilities and one
+are attached to the GitHub release. Registry publication was executed in `.github/workflows/docker-publish.yml`
+run `49122472161`; both architecture images and the multi-arch manifest are signed and independently verified. The
+npm package is published to its public registry. The Rust dependency audit is green with 0 vulnerabilities and one
 informational unmaintained warning.
 
-## Docker Hub publication procedure (owner-approved only)
+## Published Docker Hub image
 
-These commands are documentation, not part of this milestone. Replace the namespace with the owner's confirmed
-Docker Hub namespace. Do not run them without explicit approval. The full runbook, including data backup, CI
-artifact handoff, multi-arch builds and supply-chain gates, is in
-`docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md`.
+The public multi-arch image is <https://hub.docker.com/r/hamza27khan/argusos>.
 
 ```bash
-# 1. Verify the local image and tests on both architectures first.
-./scripts/build-docker-image.sh
-./packaging/docker/test-image.sh
-
-# 2. Authenticate interactively (never paste a token into a script).
-docker login
-
-# 3. Publish a version and aliases from a multi-arch builder.
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:0.2.0 \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:0.2 \
-  --tag <DOCKERHUB_NAMESPACE>/argusos:latest \
-  --push \
-  -f packaging/docker/Dockerfile \
-  .
-
-# 4. Verify from a clean machine.
-docker pull <DOCKERHUB_NAMESPACE>/argusos:0.2.0
-docker run --rm <DOCKERHUB_NAMESPACE>/argusos:0.2.0 version
+docker pull hamza27khan/argusos:0.2.0
+docker run --rm --network none --read-only --cap-drop=ALL \
+  --security-opt no-new-privileges \
+  -e ARGUS_HOME=/data -v argusos-data:/data \
+  hamza27khan/argusos:0.2.0 version
 ```
 
-Recommended tagging convention: an immutable `0.2.0`, a moving `0.2` minor alias and `latest` only while 0.2 is
-the newest release. Never retag a published version with different contents.
+| Platform | Registry digest |
+|---|---|
+| `linux/amd64` | `sha256:91cffa63b413f7b1826afb2d141db99d83e515756cf282a6c822d07fb6b2728c` |
+| `linux/arm64` | `sha256:2030d42f8f88a46133c2e1eb1af8fda07a8f1ee77c4a7cc46f582e8134ba6091` |
+| Multi-arch manifest | `sha256:6fd2045bb9282b3bd896b621f017ce7da35f8c060210d345be50f6d9fe666427` |
+
+Only the immutable `0.2.0` tag and architecture-specific tags are published; no moving `0.2` or `latest` tag was
+created. Never retag a published version with different contents.
+
+Verify the manifest signature:
+
+```bash
+cosign verify \
+  --certificate-identity "https://github.com/MHK-ctrl/ArgusOS/.github/workflows/docker-publish.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  hamza27khan/argusos@sha256:6fd2045bb9282b3bd896b621f017ce7da35f8c060210d345be50f6d9fe666427
+```
 
 No OCI source or documentation URL label is set because this checkout has no verified public repository URL.
 Add `org.opencontainers.image.source` and `.documentation` only after the owner confirms real URLs.

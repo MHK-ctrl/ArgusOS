@@ -3,6 +3,14 @@
 Phase numbering follows the original project brief. Status is deliberately conservative: **done** means implemented
 and tested, **partial** means shipped with a documented gap, **planned** means not present.
 
+## Final distribution completion — npm, Docker Hub and registry signing — **done**
+
+Published `@hamzakhan2006/argusos@0.2.0` to npm with the exact verified tarball checksum and 11/11 installation
+checks. Published `hamza27khan/argusos:0.2.0` to Docker Hub with native AMD64/ARM64 architecture tags and a
+verified multi-arch manifest; native pull/runtime checks passed. Both registry images and the manifest have
+verified keyless Cosign signatures. The npm trusted publisher is configured but awaits its first OIDC-validated
+publication. See `docs/reports/ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`.
+
 ## v0.9 — Final release execution — **done (conditional public release)**
 
 Published GitHub tag/release `v0.2.0` with verified Docker archives, npm tarball, SBOMs, scan evidence, build

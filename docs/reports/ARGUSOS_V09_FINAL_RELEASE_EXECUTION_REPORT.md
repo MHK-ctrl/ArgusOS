@@ -8,6 +8,11 @@
 **Tag target:** the commit containing this report
 **Docker/source evidence commit:** `c586a1c16cacea5d0f1bcd6d8751096ab73a482e`
 
+> **Distribution status updated after this report.** npm `@hamzakhan2006/argusos@0.2.0` and Docker Hub
+> `hamza27khan/argusos:0.2.0` are now published, and registry image/manifest signatures are verified. See
+> [`ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md`](ARGUSOS_FINAL_DISTRIBUTION_COMPLETION_REPORT.md). The
+> “blocked” statements below describe the historical v0.9 state before publication.
+
 ## A. Final verdict
 
 **CONDITIONAL RELEASE** — the GitHub release, keyless archive signing, SBOMs, provenance and verification evidence
