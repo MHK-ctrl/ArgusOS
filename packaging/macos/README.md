@@ -11,7 +11,7 @@ npm run tauri build
 Outputs (paths relative to `target/release/bundle/`):
 
 - `macos/ArgusOS.app` — application bundle
-- `dmg/ArgusOS_0.1.0_aarch64.dmg` — disk image
+- `dmg/ArgusOS_0.2.0_aarch64.dmg` — disk image
 
 For a quick unsigned binary used in benchmarks:
 
@@ -21,7 +21,7 @@ npx tauri build --no-bundle     # target/release/argus-desktop
 
 ## Current state
 
-- The app builds and runs locally (verified: cold start to window 578 ms; idle RSS 102.7 MB; 0.0% CPU).
+- The app builds and runs locally (v0.2 verified: cold start to window 664–672 ms; idle RSS ~102.6 MB; 0.0% CPU).
 - The bundle is **unsigned and not notarised**. Gatekeeper will warn on first launch from a downloaded copy:
   right-click → Open, or `xattr -d com.apple.quarantine /Applications/ArgusOS.app`.
 - No auto-update feed is configured.
@@ -39,6 +39,12 @@ enabled in the repository because no certificate is available.
 
 `~/Library/Application Support/ArgusOS/` (`config.json`, `argus.sqlite3`, `secrets/` is not used on macOS — Keychain
 is). Removing the app does not remove this directory; delete it explicitly to erase user data.
+
+## CLI distributions
+
+The desktop app is not included in the npm package or the Docker image. For the headless CLI, see
+`packages/npm/argusos/README.md` (local `darwin-arm64` tarball, not published) and `packaging/docker/README.md`
+(headless container, not built in this environment).
 
 ## Requirements
 

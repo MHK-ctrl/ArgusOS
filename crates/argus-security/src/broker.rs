@@ -1,5 +1,4 @@
 use crate::paths::PathPolicy;
-use argus_core::error::ArgusError;
 use argus_core::permissions::{Capability, Decision, PermissionGrant, PermissionRequest};
 use std::path::Path;
 
@@ -70,29 +69,13 @@ impl PermissionBroker {
                 .policy
                 .resolve(Path::new(&request.resource), request.capability)
             {
-                let is_denial = matches!(err, ArgusError::Denied(_));
-                return if is_denial {
-                    // Inside a root but explicitly protected, or outside a root.
-                    // Outside a root is an approval prompt; a protected file is a
-                    // hard denial, which `resolve` encodes as `Denied` too. We
-                    // distinguish by re-checking the path against the deny list.
-                    if crate::paths::is_denied_path(Path::new(&request.resource)) {
-                        BrokerOutcome::Denied {
-                            reason: err.to_string(),
-                        }
-                    } else if self.policy.is_empty() {
-                        BrokerOutcome::Denied {
-                            reason: "no folders are approved yet; approve a folder before granting access".into(),
-                        }
-                    } else {
-                        BrokerOutcome::NeedsApproval {
-                            reason: err.to_string(),
-                        }
-                    }
-                } else {
-                    BrokerOutcome::Denied {
-                        reason: err.to_string(),
-                    }
+                // The approved folders are the boundary. If the path is outside
+                // them (or is protected key material), no in-app approval can
+                // widen it: the user must approve the folder itself first. This
+                // prevents the UI from offering an approval that could never be
+                // honoured, and keeps the boundary independent of grants.
+                return BrokerOutcome::Denied {
+                    reason: err.to_string(),
                 };
             }
         }
@@ -200,8 +183,8 @@ mod tests {
             &[],
         );
         assert!(
-            matches!(outcome, BrokerOutcome::NeedsApproval { .. }),
-            "{outcome:?}"
+            matches!(outcome, BrokerOutcome::Denied { .. }),
+            "outside every approved root must be a hard denial: {outcome:?}"
         );
     }
 
@@ -240,8 +223,8 @@ mod tests {
             &[grant(Capability::FilesystemRead, "*")],
         );
         assert!(
-            matches!(outcome, BrokerOutcome::NeedsApproval { .. }),
-            "{outcome:?}"
+            matches!(outcome, BrokerOutcome::Denied { .. }),
+            "a wildcard grant must not widen the root: {outcome:?}"
         );
     }
 

@@ -1,7 +1,7 @@
 {
   "name": "argusos-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "ArgusOS desktop shell (Tauri 2 + React 19). Design tokens adapted from Freebuff Pro UI (MIT).",
   "scripts": {

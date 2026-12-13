@@ -3,6 +3,41 @@
 Phase numbering follows the original project brief. Status is deliberately conservative: **done** means implemented
 and tested, **partial** means shipped with a documented gap, **planned** means not present.
 
+## v0.6 — Public GitHub preparation & authorized CI execution — **blocked at repository creation**
+
+Targeted readiness check found no `MHK-ctrl/ArgusOS` repository, no local Git remote and no Docker runtime.
+Public-file/secret review and the staging manifest were completed; no commit, push, repository creation or CI run
+was authorized/performed in v0.6; v0.7 subsequently created the public repository and started publication.
+
+## v0.5 — Docker runtime verification & release candidate — **blocked before build**
+
+Prepared v0.4 Dockerfile, 21-check suite and pinned CI workflow were not executed: no Docker runtime is installed
+locally, the workflow is uncommitted, and this checkout has no Git remote. No ARM64/AMD64 image, digest, SBOM,
+scan or publication exists in v0.5; the v0.6/v0.7 history records the subsequent repository and CI work.
+
+## v0.4 — Docker verification preparation & multi-arch CI — **partial**
+
+Implemented locally: deeper Dockerfile/runtime audit, guarded CLI-only workspace preparation, ELF build check,
+`/data` mode 0700, 21-check container test contract (WAL/schema, broker denial, exit codes, credential hygiene,
+no shell), build metadata, pinned two-architecture GitHub Actions workflow, supply-chain plan and runbook.
+
+Not executed: no Docker image build, no container runtime checks, no CI run. Docker remains unavailable on the
+development Mac; ARM64/AMD64 images are not built or verified. Nothing is published. See
+`docs/reports/ARGUSOS_V04_*.md` and `docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md`.
+
+## v0.3 — npm & Docker distribution packaging — **partial**
+
+Built and tested locally: native `darwin-arm64` npm tarball with launcher tests and an isolated install/run test.
+Packaged but **not built or tested**: CLI-only Docker image (`linux/arm64`/`amd64`) because Docker is unavailable on
+the development machine. Neither artifact is published to npm or Docker Hub. See `docs/reports/ARGUSOS_V03_*.md`.
+
+## v0.2 — Hardening & interaction completion — **done**
+
+Independent audit; credential handling (stdin, no argv); opened-FD path verification; one-shot persisted
+approvals; folder boundary can no longer be widened; broker-driven agent reads; proposal revalidation; agent
+cancellation + cleanup; real index progress; explicit retention preview; local provider-streaming fixture.
+See `docs/reports/ARGUSOS_V02_*.md`.
+
 ## Phase 0 — Discovery & design foundation — **done**
 
 Environment audit, Freebuff Pro UI audit (tokens, presets, components, docs), architecture and decision records,
@@ -37,17 +72,20 @@ Also missing: idle model unloading (the setting is persisted but no local runtim
 Memory kinds, provenance, confirmed/inferred, project scoping, lexical search, edit/delete, JSON export, context
 injection with citations, retention pruning helper (not yet scheduled).
 
-Gaps: no automatic conversation→memory suggestion flow (by design for v0.1); retention is not run on a timer.
+Gaps: no automatic conversation→memory suggestion flow (by design in v0.2); retention is not run on a timer.
 
 ## Phase 5 — Agent hub — **partial**
 
 Done: seven built-in agents with manifests, streaming runs, run history with failures, capability display,
-`agent_read_file` through the broker, write proposals with approval.
+`agent_read_file` through the broker, write proposals with approval, and run cancellation (v0.2).
 
-Planned: user-defined agents, skill packages with schemas/integrity, per-agent model overrides in the UI,
-task cancellation for agents (chat cancellation exists).
+Planned: user-defined agents, skill packages with schemas/integrity, per-agent model overrides in the UI.
 
-## Phase 6 — Security engine — **partial**
+## Phase 6 — Security engine — **partial** (advanced by v0.2)
+
+v0.2 closed the credential/approval/TOCTOU-review gaps and added the approval UI + lifecycle. Still missing:
+bubblewrap/seccomp on Linux, `openat`-based TOCTOU hardening, network-capability enforcement, MCP isolation.
+
 
 Done: capability model, permission broker, canonical-path enforcement, credential deny-list, redaction, audit log,
 approval flow, adversarial unit/integration tests.
@@ -71,9 +109,9 @@ new desktop environment, `.deb` + AppImage, bubblewrap sandbox for agents, ISO b
 
 Done: README, docs, changelog, CI workflow, issue/PR templates, packaging notes, reproducible benchmark script.
 
-Planned: signed releases, SBOM artefacts, demo media, public repository publication, v0.1.0 tag.
+Planned: signed releases, SBOM artefacts, demo media, public repository publication, v0.2.0 tag.
 
-## Explicit non-goals (v0.1)
+## Explicit non-goals (v0.2)
 
 - A new kernel or display server.
 - Bundling or auto-downloading models.

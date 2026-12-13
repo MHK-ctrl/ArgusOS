@@ -32,7 +32,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Source: `/Users/rubinakhan/Hamza/FREEBUFF/freebuff-pro-ui` (read-only). See `UI_ASSET_MAP.md` for the exact list of
+Source: `~/Hamza/FREEBUFF/freebuff-pro-ui` (read-only). See `UI_ASSET_MAP.md` for the exact list of
 what was reused and adapted. No model weights, fonts, images or 3D assets were copied.
 
 ## Runtime dependencies (selected)

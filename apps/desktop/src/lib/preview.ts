@@ -247,11 +247,11 @@ const config: ArgusConfig = {
 }
 
 const status: StatusSnapshot = {
-  version: '0.1.0',
+  version: '0.2.0',
   platform: 'preview (no backend)',
   dataDir: '—',
   databaseBytes: 217_088,
-  schemaVersion: 1,
+  schemaVersion: 2,
   folders: 1,
   documents: 42,
   textDocuments: 39,
@@ -267,7 +267,7 @@ const status: StatusSnapshot = {
 
 const doctorChecks: DoctorCheck[] = [
   { name: 'data directory', ok: true, detail: '/Users/you/Library/Application Support/ArgusOS' },
-  { name: 'database', ok: true, detail: 'schema v1 · 212 KB' },
+  { name: 'database', ok: true, detail: 'schema v2 · 212 KB' },
   { name: 'providers', ok: true, detail: 'Mock (offline demo)' },
   { name: 'secret store', ok: true, detail: 'macOS Keychain' },
   { name: 'sandbox', ok: true, detail: 'preview mode' },
@@ -327,6 +327,29 @@ export async function previewCall<T>(command: string, _args?: Record<string, unk
       return respond(activity.map((a) => JSON.stringify(a)).join('\n'))
     case 'chat_cancel':
       return respond(false)
+    case 'cancel_run':
+      return respond(false)
+    // The approval dialog is a UI-only preview: it is clearly labelled as a
+    // browser preview and no backend decision is made or stored.
+    case 'request_file_access':
+      return respond({
+        kind: 'needsApproval',
+        reason: 'Preview request: the desktop shell is required to approve real access.',
+        requestId: 'apr_preview',
+      })
+    case 'resolve_permission':
+      return respond(undefined)
+    case 'agent_read_file':
+      return respond({
+        kind: 'allowed',
+        content: '# Launch plan\n\nWe agreed to launch the startup in March once the seed round closes.',
+        truncated: false,
+        bytes: 92,
+      })
+    case 'preview_retention':
+      return respond(2)
+    case 'apply_retention':
+      return respond(0)
     default:
       throw new PreviewMutationError(command)
   }

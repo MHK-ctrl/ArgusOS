@@ -1,0 +1,122 @@
+name: Docker validation
+
+# Local/CI validation for the headless CLI image. This workflow does not log in
+# to any registry, does not push an image, and does not publish an artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/docker/**"
+      - "scripts/build-docker-image.sh"
+      - ".github/workflows/docker-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/docker/**"
+      - "scripts/build-docker-image.sh"
+      - ".github/workflows/docker-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: ${{ matrix.platform }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native GitHub-hosted runners. If the arm64 runner label is not
+          # available to this repository, use an explicitly labelled emulated
+          # arm64 build instead; do not call emulation native hardware testing.
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+            verification: native
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            verification: native
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Show container toolchain
+        run: |
+          set -euo pipefail
+          uname -a
+          docker version
+          docker buildx version
+          docker info
+          echo "verification=${{ matrix.verification }}"
+
+      - name: Build image
+        env:
+          ARGUS_IMAGE: argusos:0.2.0-${{ matrix.arch }}-ci
+          ARGUS_DOCKER_PLATFORM: ${{ matrix.platform }}
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          set -euo pipefail
+          start="$(date +%s)"
+          ./scripts/build-docker-image.sh | tee build.log
+          end="$(date +%s)"
+          echo "wall_seconds=$((end - start))" | tee -a build.log
+
+      - name: Test image
+        env:
+          ARGUS_IMAGE: argusos:0.2.0-${{ matrix.arch }}-ci
+          ARGUS_EXPECT_PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          ./packaging/docker/test-image.sh | tee test.log
+
+      - name: Record image metadata and archive
+        env:
+          ARGUS_IMAGE: argusos:0.2.0-${{ matrix.arch }}-ci
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          IMAGE_ID="$(docker image inspect "$ARGUS_IMAGE" --format '{{.Id}}')"
+          IMAGE_SIZE="$(docker image inspect "$ARGUS_IMAGE" --format '{{.Size}}')"
+          IMAGE_PLATFORM="$(docker image inspect "$ARGUS_IMAGE" --format '{{.Os}}/{{.Architecture}}')"
+          VERSION="$(docker run --rm --network none --read-only \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            "$ARGUS_IMAGE" version)"
+          docker save "$ARGUS_IMAGE" -o "dist/argusos-${{ matrix.arch }}.tar"
+          sha256sum "dist/argusos-${{ matrix.arch }}.tar" > "dist/argusos-${{ matrix.arch }}.tar.sha256"
+          cp build.log test.log dist/
+          {
+            echo "platform=${{ matrix.platform }}"
+            echo "verification=${{ matrix.verification }}"
+            echo "runner=${{ matrix.runner }}"
+            echo "version=$VERSION"
+            echo "image_id=$IMAGE_ID"
+            echo "image_platform=$IMAGE_PLATFORM"
+            echo "image_size_bytes=$IMAGE_SIZE"
+            echo "git_sha=${{ github.sha }}"
+            echo "archive_format=docker-archive"
+            echo "archive=argusos-${{ matrix.arch }}.tar"
+            echo "registries_contacted=false"
+            echo "published=false"
+          } > dist/metadata.txt
+          cat dist/metadata.txt
+
+      - name: Upload image and validation evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argusos-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

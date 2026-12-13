@@ -276,6 +276,15 @@ export interface NewMemoryInput {
   origin?: string | null
 }
 
+export type PermissionDecision =
+  | { kind: 'allow'; rule: string }
+  | { kind: 'needsApproval'; reason: string; requestId: string }
+  | { kind: 'deny'; reason: string }
+
+export type ToolOutcome =
+  | { kind: 'allowed'; content: string; truncated: boolean; bytes: number }
+  | { kind: 'denied'; reason: string }
+
 export type ArgusEvent =
   | { type: 'chatStarted'; conversationId: string; runId: string }
   | { type: 'chatDelta'; conversationId: string; delta: string }
@@ -291,7 +300,7 @@ export type ArgusEvent =
   | { type: 'chatFailed'; conversationId: string; message: string }
   | { type: 'chatCancelled'; conversationId: string }
   | { type: 'agentRunChanged'; runId: string; status: string }
-  | { type: 'indexProgress'; folderId: string; scanned: number; added: number }
+  | { type: 'indexProgress'; folderId: string; scanned: number; added: number; skipped: number }
   | {
       type: 'indexFinished'
       folderId: string

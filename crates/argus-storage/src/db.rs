@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// Current schema version. Bump together with a new migration arm.
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 /// The single handle to the on-disk database.
 ///
@@ -70,6 +70,9 @@ impl Db {
         if current < 1 {
             tx.execute_batch(MIGRATION_1)?;
         }
+        if current < 2 {
+            tx.execute_batch(MIGRATION_2)?;
+        }
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         tx.commit()?;
         Ok(())
@@ -106,6 +109,21 @@ impl Db {
         total
     }
 }
+
+/// v2: pending approvals must survive a process restart (the CLI, the desktop
+/// app and a crash all create new processes). Additive only.
+const MIGRATION_2: &str = r#"
+CREATE TABLE approvals (
+    id          TEXT PRIMARY KEY,
+    agent_id    TEXT NOT NULL,
+    capability  TEXT NOT NULL,
+    resource    TEXT NOT NULL,
+    reason      TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL
+);
+CREATE INDEX approvals_expiry_idx ON approvals(expires_at);
+"#;
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE folders (

@@ -3,58 +3,85 @@
 ArgusOS is built on the assumption that **the model can be wrong, can be manipulated, and can be talked into
 asking for the wrong thing.** Security decisions therefore live outside the model.
 
+This document reflects **v0.2.0**. The independent audit that produced these changes is in
+[`docs/reports/ARGUSOS_V02_SECURITY_AUDIT.md`](docs/reports/ARGUSOS_V02_SECURITY_AUDIT.md).
+
 ## What is enforced in this build
 
 | Control | Implementation | Tested |
 |---|---|---|
 | Capability model (`filesystem.*`, `network.access`, `process.execute`, `clipboard.*`, `application.launch`) | `argus-core::permissions` | unit |
 | Hard denial of `process.execute`, `application.launch`, `clipboard.*` | `argus-security::broker` | unit |
-| Canonical-path scope check (resolve symlinks, reject `..`, component-wise prefixes) | `argus-security::paths` | unit (traversal, symlink escape, prefix collision) |
-| Credential filenames and key material denied everywhere, even inside an approved folder | deny-list in `paths.rs`, also applied by the indexer | unit + indexer |
-| Write proposals: nothing is written until the user approves; approval re-checks scope | `ArgusService::propose_write` / `apply_proposal` | integration |
-| Network routing: local-only by default; cloud refused unless the policy is changed *and* the provider is selected; no silent cross-provider fallback | `argus-providers::registry` | unit + integration |
-| Credential storage: macOS Keychain; 0600 file fallback on Linux; never in SQLite, config, activity or logs | `argus-security::secrets` | unit (mode 0600, round-trip) |
-| Activity redaction: key-based and value-based redaction before insert | `argus-security::redact` | unit |
-| Indexing scope: only user-approved folders, symlinks off, build dirs skipped | `argus-indexer` | unit |
+| Canonical-path scope check; `..`, symlink and prefix collisions rejected | `argus-security::paths` | unit |
+| **Opened-descriptor verification** for reads (`F_GETPATH` / `/proc/self/fd`, regular file only, `O_NONBLOCK`) | `PathPolicy::open_read` | unit (incl. FIFO, symlink) |
+| Credential filenames and key material denied everywhere | deny-list in `paths.rs`, indexer | unit |
+| **One-shot approvals**: persisted, exact path, 10-minute expiry, consumed by one read | `approvals` table + broker + service | unit + integration |
+| **Folders are the hard boundary**; an approval can never widen it; outside-root is `Deny` | broker + `policy_for` | unit + integration |
+| **Agent reads go through the broker**, not a direct policy call | `AgentService::agent_read_file` | integration |
+| Write proposals: no write before approval; content must be unchanged; symlink target refused; `create_new` temp + atomic rename | `apply_proposal` | integration (content swap, temp symlink) |
+| Cancellation: chat + agent runs, prompt stream stop, state cleaned up, pending approvals invalidated | runtime + providers | unit + integration |
+| Credential storage: Keychain via **stdin**, never argv; Linux 0600 file (weaker, reported) | `argus-security::secrets` | opt-in keychain test |
+| Audit redaction before insert | `argus-security::redact` | unit + integration |
+| Local-only routing default; cloud refused unless policy changed *and* provider selected; no silent fallback | `argus-providers::registry` | unit + integration |
 
 ## What is **not** enforced
 
-- **No kernel sandbox on macOS.** Path checks are application-level. A bug in ArgusOS, or code execution inside the
-  Tauri webview, would bypass them. This is stated in Settings and in the status snapshot.
-- **No bubblewrap adapter wired on Linux yet.** It is scaffolded in the roadmap; until then the same
-  application-level checks apply.
-- **No network egress firewall.** If a provider is selected under `cloud-allowed`, the request goes to that provider.
-  There is no OS-level egress control.
-- **No protection against a malicious local user** with access to your account: the database and config are readable
-  by your user account by design (mode 0600, not encryption-at-rest).
-- **No encrypted database.** FileVault / LUKS is the recommended layer.
-- **MCP integrations are not shipped.** When they land, they must go through the same broker; a server cannot be
-  granted a capability the user did not approve.
+- **No kernel sandbox on macOS.** Path checks are application-level. A bug in ArgusOS, or code execution inside
+  the Tauri WebView, would bypass them. The Settings screen and `status` say so.
+- **No bubblewrap adapter on Linux yet.** The same application-level checks apply.
+- **No network egress firewall.** Cloud policy is a routing decision, not a packet filter.
+- **TOCTOU is narrowed, not eliminated.** Reads verify the opened FD's real path; writes verify unchanged content
+  and use `create_new` + rename. A same-user attacker with directory write access can still race the final
+  resolve/rename. No `openat` capability chain exists.
+- **No encrypted database.** Use FileVault / LUKS.
+- **MCP integrations are not shipped.**
 
 A passing test suite is not a security certification.
 
-## Threat model summary
+## Approval model (v0.2)
 
-Full detail and the adversarial tests are in [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md).
+1. An agent (via the Agent Hub or CLI) asks for `filesystem.read` on a path.
+2. The broker answers `Allow`, `NeedsApproval` or `Deny`.
+   - Outside every approved folder, or a protected filename → **Deny** (no approval can widen folders).
+3. A `NeedsApproval` becomes a row in `approvals`, expiring in 10 minutes.
+4. The user approves or denies explicitly. Approval creates a **one-shot** grant for that exact path.
+5. The next successful read consumes the grant; a second read needs a new approval.
+6. Denials and expiries leave the file untouched and are audited.
 
-| Threat | Primary mitigation |
-|---|---|
-| Prompt injection inside an indexed document | retrieved text fenced as data; broker enforces scope regardless of model output |
-| Malicious tool arguments (path traversal, absolute escape) | schema validation + canonical path resolution + component-wise scope |
-| Credential exfiltration | deny-listed filenames/extensions, redaction, no plaintext secret storage |
-| Silent cloud upload | local-only policy, explicit selection, no fallback, request log |
-| Destructive bulk edits | proposals with explicit approval; directories are never deleted by agents |
-| Runaway processes | no `process.execute` capability at all |
+Approvals persist across processes/restarts (schema v2) and are deleted on use or expiry.
+
+## Distribution packaging (v0.3)
+
+The npm package and container ship the **CLI only**. They do not include the desktop app or change the broker,
+path policy, credential deny-list or routing defaults.
+
+- The npm package contains a native macOS arm64 binary and a launcher that spawns it directly (no shell). It
+  contains no credentials and no data. The binary is unsigned/notarised only if the owner signs the release.
+- The container runs as non-root UID 65532 on a read-only root filesystem with all capabilities dropped and no
+  network in documented commands. Docker shares the host kernel; bind mounts expose exactly the mounted paths,
+  and mounting a folder does not approve it in ArgusOS.
+- No image layer, `ENV` or `ARG` contains a credential. Secrets remain in the application's store: macOS Keychain
+  or, on Linux, a 0600 file under `/data` (documented weaker fallback).
+- Docker networking is not an egress firewall. If a user removes `--network none`, cloud reachability is governed
+  by Docker networking and the user's routing policy, not by a packet filter.
+
+See `docs/reports/ARGUSOS_V03_CONTAINER_SECURITY_REVIEW.md` and `packaging/docker/README.md`.
+
+As of v0.6, the container image remains **unbuilt and unexecuted** on the development machine; the v0.4 test
+contract and CI workflow are prepared but have not run. Do not treat the flags above as runtime-verified until
+`packaging/docker/test-image.sh` passes against a real image. See
+`docs/reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md` and `docs/reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md`.
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a vulnerability. Email `security@argusos.dev` (placeholder until the repository is
-published) with steps to reproduce and the affected version. We aim to acknowledge within 72 hours.
+Do not open a public issue. Use GitHub's private vulnerability reporting
+(**Security → Advisories → Report a vulnerability**) once it is enabled on the public repository. If private reporting
+is not yet available, contact the repository owner privately through GitHub and ask for a private channel. Include
+reproduction steps and the affected version. Acknowledge target: 72 hours.
 
 ## Operational guidance
 
-1. Approve the narrowest folders that make sense. Do not approve `$HOME`.
-2. Keep the routing policy at *local-only* unless you intend to send context to a vendor.
-3. Review the Activity log after delegating work to an agent.
-4. Keep the OS and the Tauri/WebKit runtime updated.
-5. Treat every model's output as a draft, not a fact.
+1. Approve the narrowest folders that make sense; never `$HOME`.
+2. Keep routing at *local-only* unless you intend to send context to a vendor.
+3. Review Activity after delegating work; approvals and denials are recorded.
+4. Treat every model output as a draft, not a fact.

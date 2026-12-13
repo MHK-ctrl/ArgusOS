@@ -22,16 +22,31 @@ None receives `process.execute`. `application.launch`, `clipboard.*` are refused
 2. Output streams into the page; the run is stored with status and error.
 3. Every file read is checked by the broker and written to **Activity**.
 
-## Permissions
+## Permissions (v0.2)
 
 A permission is a `(capability, resource)` pair. The broker answers one of:
 
-- **Allow** — inside an approved root and covered by a grant.
-- **Needs approval** — the request is plausible but not granted; nothing happens until you approve.
-- **Deny** — protected file, path traversal, or an unsupported capability. A grant cannot override a deny.
+- **Allow** — inside an approved folder and covered by a valid one-shot grant.
+- **Needs approval** — inside an approved folder but not yet granted. Nothing happens until you approve.
+- **Deny** — outside every approved folder, a protected filename, a traversal/symlink escape, or an unsupported
+  capability. **No approval can override a deny or widen the folder boundary.**
 
-Approved grants are scoped to the exact path prefix you saw in the dialog. Unapproving a folder invalidates future
-access immediately.
+Ask from the Agent Hub: enter a path, **Request access**, review the dialog (agent, capability, exact path, one
+read, ten minutes, what it does), then **Approve one read** or **Deny**. The next successful read consumes the
+approval; a second read needs a new one. Approvals are stored in SQLite, survive restarts, and expire after ten
+minutes. The same flow exists in the CLI:
+
+```bash
+argus permissions request research /path/to/file.md
+argus permissions approve <ap_id>
+argus permissions read research /path/to/file.md
+```
+
+## Cancelling a run
+
+While a run streams, **Stop** cancels it. The run is stored as `cancelled`, no partial answer is saved, that
+agent's pending approvals are invalidated, and cancellation state is removed. A remote provider stops at the next
+chunk boundary.
 
 ## Proposed edits
 

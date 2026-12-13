@@ -11,12 +11,12 @@ use argus_core::models::{
     MemoryKind, Message, Project, ProposalStatus, ProviderCheck, ProviderInfo, SearchHit,
     WriteProposal,
 };
-use argus_core::permissions::PermissionRequest;
+use argus_core::permissions::{Decision, PermissionRequest};
 use argus_providers::is_loopback_url;
 use argus_runtime::service::{NewMemoryInput, ProviderInput};
 use argus_runtime::{
     ArgusEvent, ArgusService, ChatStart, ChatStartAck, ContextBundle, DoctorCheck, EventSink,
-    StatusSnapshot,
+    StatusSnapshot, ToolOutcome,
 };
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
@@ -405,18 +405,15 @@ pub fn agent_run(
     agent_id: String,
     task: String,
     project_id: Option<String>,
-) -> Result<(), String> {
-    let service = service(&state);
-    let sink = sink(&app);
-    std::thread::spawn(move || {
-        if let Err(err) = service.run_agent(&agent_id, &task, project_id.as_deref(), sink.clone()) {
-            sink.emit(&ArgusEvent::Notice {
-                level: "error".into(),
-                message: err.to_string(),
-            });
-        }
-    });
-    Ok(())
+) -> Result<AgentRun, String> {
+    service(&state)
+        .start_agent_run(&agent_id, &task, project_id.as_deref(), sink(&app))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn cancel_run(state: State<'_, AppState>, run_id: String) -> bool {
+    service(&state).cancel_run(&run_id)
 }
 
 #[tauri::command]
@@ -446,6 +443,20 @@ pub fn clear_activity(state: State<'_, AppState>) -> Result<usize, String> {
 }
 
 #[tauri::command]
+pub fn preview_retention(state: State<'_, AppState>, retention_days: u32) -> Result<usize, String> {
+    service(&state)
+        .preview_retention(retention_days)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn apply_retention(state: State<'_, AppState>, retention_days: u32) -> Result<usize, String> {
+    service(&state)
+        .apply_retention(retention_days)
+        .map_err(map_err)
+}
+
+#[tauri::command]
 pub fn export_activity(state: State<'_, AppState>) -> Result<String, String> {
     service(&state).export_activity(1000).map_err(map_err)
 }
@@ -468,6 +479,33 @@ pub fn apply_proposal(state: State<'_, AppState>, id: String) -> Result<(), Stri
 #[tauri::command]
 pub fn reject_proposal(state: State<'_, AppState>, id: String) -> Result<(), String> {
     service(&state).reject_proposal(&id).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn request_file_access(
+    state: State<'_, AppState>,
+    agent_id: String,
+    path: String,
+) -> Result<Decision, String> {
+    service(&state)
+        .request_permission(PermissionRequest {
+            agent_id,
+            capability: argus_core::permissions::Capability::FilesystemRead,
+            resource: path,
+            reason: "requested from the Agent Hub".into(),
+        })
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn agent_read_file(
+    state: State<'_, AppState>,
+    agent_id: String,
+    path: String,
+) -> Result<ToolOutcome, String> {
+    service(&state)
+        .agent_read_file(&agent_id, &path)
+        .map_err(map_err)
 }
 
 #[tauri::command]

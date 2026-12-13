@@ -1,5 +1,6 @@
 use argus_core::error::{ArgusError, Result};
 use argus_core::permissions::Capability;
+use std::fs::File;
 use std::path::{Component, Path, PathBuf};
 
 /// Filenames that are never indexed and never readable by an agent, even inside
@@ -146,6 +147,94 @@ impl PathPolicy {
             path: resolved,
             root: root.clone(),
         })
+    }
+
+    /// Resolve **and open** a file, then verify that the *opened object* really
+    /// lives inside an approved root.
+    ///
+    /// `resolve` alone leaves a race window: a path can be swapped for a
+    /// symlink between canonicalisation and `open`. Here the file descriptor is
+    /// opened first, its real path is read back from the kernel, and that path
+    /// is checked against the same roots. The window is narrowed to the
+    /// `open`→`readlink` gap, and a swap after the check cannot affect the
+    /// already-open descriptor's identity.
+    pub fn open_read(&self, requested: &Path) -> Result<(File, ResolvedPath)> {
+        let resolved = self.resolve(requested, Capability::FilesystemRead)?;
+        // O_NONBLOCK: opening a FIFO must not hang the process before the
+        // regular-file check below can reject it. O_CLOEXEC keeps the handle
+        // out of any child process. Both flags are inert for regular files.
+        #[cfg(unix)]
+        let file = {
+            use std::os::unix::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC)
+                .open(&resolved.path)?
+        };
+        #[cfg(not(unix))]
+        let file = File::open(&resolved.path)?;
+        let meta = file.metadata()?;
+        if !meta.is_file() {
+            return Err(ArgusError::Denied(format!(
+                "{} is not a regular file",
+                resolved.path.display()
+            )));
+        }
+        let opened = opened_file_path(&file).ok_or_else(|| {
+            ArgusError::Denied("could not verify the identity of the opened file".into())
+        })?;
+        let opened = std::fs::canonicalize(&opened).unwrap_or(opened);
+        if is_denied_path(&opened) {
+            return Err(ArgusError::Denied(format!(
+                "{} is a protected file and cannot be accessed by an agent",
+                opened.display()
+            )));
+        }
+        let root = self
+            .roots
+            .iter()
+            .find(|root| opened.starts_with(root))
+            .ok_or_else(|| {
+                ArgusError::Denied(format!(
+                    "the opened file {} is outside every approved folder",
+                    opened.display()
+                ))
+            })?
+            .clone();
+        Ok((file, ResolvedPath { path: opened, root }))
+    }
+}
+
+/// Resolve the real path of an already-open file descriptor.
+///
+/// This is a platform facility, not a heuristic: macOS uses
+/// `fcntl(F_GETPATH)`, Linux uses `/proc/self/fd/<n>`. If it is unavailable the
+/// caller must deny the operation rather than guess.
+fn opened_file_path(file: &File) -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::fd::AsRawFd;
+        let fd = file.as_raw_fd();
+        let mut buffer = [0 as libc::c_char; libc::PATH_MAX as usize];
+        // F_GETPATH is the supported way to recover the path of an open fd on
+        // macOS; /dev/fd/N is not a readable symlink there.
+        let rc = unsafe { libc::fcntl(fd, libc::F_GETPATH, buffer.as_mut_ptr()) };
+        if rc == -1 {
+            return None;
+        }
+        let cstr = unsafe { std::ffi::CStr::from_ptr(buffer.as_ptr()) };
+        Some(PathBuf::from(cstr.to_string_lossy().into_owned()))
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        use std::os::fd::AsRawFd;
+        let fd = file.as_raw_fd();
+        std::fs::read_link(format!("/proc/self/fd/{fd}")).ok()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = file;
+        None
     }
 }
 

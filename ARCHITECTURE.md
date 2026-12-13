@@ -1,7 +1,7 @@
 # Architecture
 
-ArgusOS v0.1 is a userspace platform: a Rust engine, a Tauri desktop shell and a CLI. The Linux distribution
-(Phase 8) will package this engine; it is not implemented yet.
+ArgusOS v0.2 is a userspace platform: a Rust engine, a Tauri desktop shell and a CLI. v0.3 adds distribution
+wrappers around the **CLI** (npm and a headless container); the Linux distribution (Phase 8) remains unimplemented.
 
 ## Layers
 
@@ -52,7 +52,7 @@ explicit `extract_note`. The UI labels them “name only” — extraction is no
 
 ## Database
 
-One SQLite file, WAL mode, `PRAGMA user_version` migrations (`SCHEMA_VERSION = 1`).
+One SQLite file, WAL mode, `PRAGMA user_version` migrations (`SCHEMA_VERSION = 2`).
 
 | Table | Purpose |
 |---|---|
@@ -63,7 +63,8 @@ One SQLite file, WAL mode, `PRAGMA user_version` migrations (`SCHEMA_VERSION = 1
 | `memories` | title/body + mandatory provenance + confidence |
 | `conversations`, `messages` | history; messages store `context_refs` JSON |
 | `activity` | append-only audit log (already redacted) |
-| `providers`, `grants` | provider config (no secrets), scoped permission grants |
+| `providers`, `grants` | provider config (no secrets), scoped permission grants (one-shot + expiry) |
+| `approvals` (v2) | pending permission requests; 10-minute expiry; deleted-and-returned on resolution |
 | `proposals`, `agent_runs` | reviewable edits and agent history |
 
 Search ranks with `bm25` and returns `snippet()` with «guillemets» around matches, which the UI converts to
@@ -78,6 +79,44 @@ highlighted runs as data (never HTML).
 5. **The permission broker** — enforces decisions outside the model, on canonical paths.
 
 See `docs/security/THREAT_MODEL.md` for the tested attacks and the known gaps.
+
+## Approvals, cancellation, progress (v0.2)
+
+**Approvals.** An agent request is evaluated by the broker. `NeedsApproval` becomes a row in `approvals` (schema
+v2) with a ten-minute expiry; the UI/CLI resolves it. Approval creates a one-shot grant scoped to the exact path;
+the next successful read consumes and deletes it. `Deny` is final: outside the approved folders no approval can
+widen the boundary. Pending approvals survive restarts and expire automatically.
+
+**Cancellation.** Chat turns own an `Arc<AtomicBool>` stored in a bounded map with an RAII guard that removes it on
+every exit. Agent runs have the same plus a `(agent_id, flag)` entry, so `cancel_run` can also invalidate that
+agent's pending approvals. Provider sinks return `bool`: `false` stops the SSE read loop and drops the connection.
+Cancelled runs are persisted as `cancelled` with no partial answer.
+
+**Progress.** The indexer reports `(scanned, added, updated, skipped, bytes_read)` at most every 100 files or
+250 ms. The service emits `indexProgress` keyed by folder; the UI clears it on `indexFinished`. No percentage is
+invented.
+
+**Retention.** No scheduler. `preview_retention(days)` counts; `apply_retention(days)` deletes conversations and
+their messages only, logs the count, and is reachable only through a destructive confirm. Documents, folders and
+memories are untouched.
+
+## Distribution packaging (v0.3)
+
+Both distributions package the **same** `argus-cli` binary; neither reimplements commands and neither includes the
+Tauri application.
+
+- **npm** (`packages/npm/argusos/`): a platform-restricted package (`os: darwin`, `cpu: arm64`) containing the
+  release binary under `vendor/darwin-arm64/` and a small Node launcher. The launcher resolves the package root,
+  checks the binary, and `spawn`s it directly with an argv array (`shell: false`), inheriting stdio and forwarding
+  `SIGINT`/`SIGTERM`/`SIGHUP`. Exit codes are propagated; there is no JavaScript CLI parser.
+- **Container** (`packaging/docker/`): multi-stage build. The Rust builder compiles only `argus-cli` after removing
+  the desktop workspace member from the copied manifest; the runtime is distroless `cc-debian12:nonroot` with the
+  binary as the direct entrypoint, `/data` as `ARGUS_HOME`, and no shell, Node, Rust, frontend or server mode. v0.4
+  adds a 20-check runtime contract and a pinned native amd64/arm64 CI workflow; neither has executed because Docker
+  is unavailable locally.
+- **Data**: both distributions use the existing `argus-core::config::default_data_dir()` / `ARGUS_HOME` and the same
+  SQLite schema. CLI behaviour and path policy are unchanged in a container; the PermissionBroker remains the
+  authority inside it, and Docker adds an outer isolation boundary, not a replacement.
 
 ## Platform adapters
 
@@ -94,7 +133,8 @@ React 19 + Vite, no UI framework, no animation library. Tokens (`--fb-*`) are ad
 `UI_DESIGN_SYSTEM.md`. All IPC goes through `src/lib/api.ts`; a browser-only, read-only fixture backend exists for
 design QA and refuses every mutation.
 
-## Non-goals for v0.1
+## Non-goals for v0.2/v0.3
 
 Kernel work, a new display server, bundled models, automatic whole-disk indexing, remote sync, multi-user
-accounts, and a plugin marketplace. Each is either a later phase or explicitly rejected in `DECISIONS.md`.
+accounts, a plugin marketplace, and running the Tauri desktop GUI inside the container. Each is either a later
+phase or explicitly rejected in `DECISIONS.md`.

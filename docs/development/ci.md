@@ -62,6 +62,8 @@ jobs:
         working-directory: apps/desktop
       - run: npm run build
         working-directory: apps/desktop
+      - name: Test npm package launcher
+        run: node --test packages/npm/argusos/test/*.test.js
       - name: Audit dependencies (high severity)
         run: npm audit --audit-level=high
         working-directory: apps/desktop
@@ -82,6 +84,15 @@ jobs:
             -p argus-indexer \
             -p argus-runtime
 ```
+
+## Docker validation
+
+`.github/workflows/docker-validation.yml` is a separate, pinned workflow. It builds `linux/amd64` and `linux/arm64`
+on native GitHub runners, runs the 21-check image test, and uploads per-architecture image archives and metadata.
+It has no registry credentials, does not log in, push or publish, and does not use `pull_request_target`.
+
+The workflow has **not been executed**. The arm64 runner label must be available to the repository; otherwise use
+an explicitly labelled emulation fallback. See `packaging/docker/README.md` and `.github/workflows/docker-validation.yml`.
 
 ## Notes
 

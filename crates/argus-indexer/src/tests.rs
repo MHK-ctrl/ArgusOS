@@ -35,7 +35,14 @@ fn setup() -> (tempfile::TempDir, Db, argus_core::models::Folder) {
 }
 
 fn index(db: &Db, folder: &argus_core::models::Folder) -> argus_core::models::IndexReport {
-    index_folder(db, folder, &IndexingConfig::default(), &CancelToken::new()).expect("index")
+    index_folder(
+        db,
+        folder,
+        &IndexingConfig::default(),
+        &CancelToken::new(),
+        &mut |_progress| {},
+    )
+    .expect("index")
 }
 
 #[test]
@@ -168,7 +175,14 @@ fn cancellation_stops_without_corrupting_the_index() {
     let (_tmp, db, folder) = setup();
     let token = CancelToken::new();
     token.cancel();
-    let report = index_folder(&db, &folder, &IndexingConfig::default(), &token).unwrap();
+    let report = index_folder(
+        &db,
+        &folder,
+        &IndexingConfig::default(),
+        &token,
+        &mut |_progress| {},
+    )
+    .unwrap();
     assert_eq!(report.added, 0);
     let hits = db
         .search(
@@ -182,4 +196,44 @@ fn cancellation_stops_without_corrupting_the_index() {
         )
         .unwrap();
     assert!(hits.is_empty(), "nothing was committed before cancellation");
+}
+
+#[test]
+fn progress_is_reported_and_never_exceeds_the_final_count() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("many");
+    fs::create_dir_all(&root).unwrap();
+    for i in 0..130 {
+        fs::write(
+            root.join(format!("file-{i:03}.md")),
+            format!("note {i} about launch"),
+        )
+        .unwrap();
+    }
+    let db = Db::open(tmp.path().join("argus.sqlite3")).unwrap();
+    let folder = db.add_folder(root.to_str().unwrap(), "Many").unwrap();
+
+    let mut snapshots = Vec::new();
+    let report = index_folder(
+        &db,
+        &folder,
+        &IndexingConfig::default(),
+        &CancelToken::new(),
+        &mut |progress| snapshots.push(progress),
+    )
+    .unwrap();
+
+    assert!(
+        !snapshots.is_empty(),
+        "progress must be reported for 130 files"
+    );
+    assert!(
+        snapshots.iter().any(|p| p.scanned >= 100),
+        "a mid-run snapshot is emitted: {snapshots:?}"
+    );
+    assert!(
+        snapshots.iter().all(|p| p.scanned <= report.scanned),
+        "progress never exceeds the final count"
+    );
+    assert_eq!(snapshots.last().unwrap().added, 100);
 }

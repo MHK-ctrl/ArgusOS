@@ -158,6 +158,20 @@ impl Db {
         })
     }
 
+    /// Count conversations that *would* be removed by the retention window.
+    /// Used by the preview so a destructive action always has a number first.
+    pub fn count_prunable_conversations(&self, retention_days: u32) -> Result<usize> {
+        let cutoff = now_ms() - (retention_days as i64 * 86_400_000);
+        self.with_conn(|conn| {
+            let count: i64 = conn.query_row(
+                "SELECT COUNT(*) FROM conversations WHERE updated_at < ?1",
+                params![cutoff],
+                |row| row.get(0),
+            )?;
+            Ok(count as usize)
+        })
+    }
+
     /// Delete conversations older than the retention window. Returns the
     /// number removed so the caller can log a real count.
     pub fn prune_conversations(&self, retention_days: u32) -> Result<usize> {

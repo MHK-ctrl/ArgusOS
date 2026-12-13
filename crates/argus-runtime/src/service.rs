@@ -12,9 +12,18 @@ use argus_security::broker::BrokerOutcome;
 use argus_security::{default_store, PathPolicy, PermissionBroker, SecretStore};
 use argus_storage::Db;
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
+
+/// How long an approval stays actionable. Short by design: an approval is for
+/// one operation, not a standing grant.
+const APPROVAL_TTL_MS: i64 = 10 * 60 * 1000;
+/// Grants carrying this note are consumed after a single successful use.
+const ONE_SHOT_NOTE: &str = "one-shot approval";
+
+type RunCancelMap = Arc<Mutex<HashMap<String, (String, Arc<AtomicBool>)>>>;
 
 /// A request to start a conversation turn.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -90,8 +99,8 @@ pub struct ArgusService {
     config: RwLock<ArgusConfig>,
     registry: RwLock<ProviderRegistry>,
     secrets: Box<dyn SecretStore>,
-    cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
-    pending: Mutex<HashMap<String, PermissionRequest>>,
+    cancels: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    run_cancels: RunCancelMap,
 }
 
 impl ArgusService {
@@ -107,8 +116,8 @@ impl ArgusService {
             config: RwLock::new(config),
             registry: RwLock::new(registry),
             secrets,
-            cancels: Mutex::new(HashMap::new()),
-            pending: Mutex::new(HashMap::new()),
+            cancels: Arc::new(Mutex::new(HashMap::new())),
+            run_cancels: Arc::new(Mutex::new(HashMap::new())),
         });
         service.ensure_builtin_providers()?;
         service.rebuild_registry()?;
@@ -251,7 +260,20 @@ impl ArgusService {
             .ok_or_else(|| ArgusError::NotFound(format!("folder {id}")))?;
         let cancel = CancelToken::new();
         let started = std::time::Instant::now();
-        let report = index_folder(&self.db, &folder, &self.config().indexing, &cancel)?;
+        let report = index_folder(
+            &self.db,
+            &folder,
+            &self.config().indexing,
+            &cancel,
+            &mut |progress| {
+                sink.emit(&ArgusEvent::IndexProgress {
+                    folder_id: id.to_string(),
+                    scanned: progress.scanned,
+                    added: progress.added,
+                    skipped: progress.skipped,
+                });
+            },
+        )?;
         sink.emit(&ArgusEvent::IndexFinished {
             folder_id: id.to_string(),
             added: report.added,
@@ -499,10 +521,17 @@ impl ArgusService {
     pub fn list_providers(&self) -> Result<Vec<ProviderInfo>> {
         let mut providers = self.db.list_providers()?;
         for provider in providers.iter_mut() {
-            provider.has_credential = self
-                .secrets
-                .get(&format!("provider:{}", provider.id))?
-                .is_some();
+            // The mock provider has no credential; querying the OS keychain for
+            // it only adds latency (and a needless Keychain miss per call).
+            provider.has_credential = if provider.kind == ProviderKind::Mock {
+                false
+            } else {
+                self.secrets
+                    .get(&format!("provider:{}", provider.id))
+                    .ok()
+                    .flatten()
+                    .is_some()
+            };
             provider.last_check = None;
         }
         Ok(providers)
@@ -567,7 +596,11 @@ impl ArgusService {
             let provider: Arc<dyn ModelProvider> = match info.kind {
                 ProviderKind::Mock => Arc::new(MockProvider::new()),
                 _ => {
-                    let key = self.secrets.get(&format!("provider:{}", info.id))?;
+                    let key = self
+                        .secrets
+                        .get(&format!("provider:{}", info.id))
+                        .ok()
+                        .flatten();
                     info.has_credential = key.is_some();
                     match OpenAiCompatProvider::new(info.clone(), key) {
                         Ok(provider) => Arc::new(provider),
@@ -678,6 +711,44 @@ impl ArgusService {
         .ok_or_else(|| ArgusError::Provider("chat turn failed".into()))
     }
 
+    /// RAII cleanup for a cancellation slot: when the turn/runs ends, the entry
+    /// is removed, so the maps stay bounded by the number of live operations.
+    pub(crate) fn cancel_slot(&self, conversation_id: &str) -> CancelSlot {
+        CancelSlot {
+            map: Arc::clone(&self.cancels),
+            key: conversation_id.to_string(),
+        }
+    }
+
+    /// Cancel an agent run. Idempotent; invalidates approvals requested by that
+    /// agent so a cancelled run cannot be completed by a stale approval.
+    pub fn cancel_run(&self, run_id: &str) -> bool {
+        let entry = self
+            .run_cancels
+            .lock()
+            .expect("run cancel lock")
+            .get(run_id)
+            .cloned();
+        match entry {
+            Some((agent_id, flag)) => {
+                flag.store(true, Ordering::SeqCst);
+                self.invalidate_pending_for_agent(&agent_id);
+                true
+            }
+            None => false,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn debug_active_chats(&self) -> usize {
+        self.cancels.lock().map(|map| map.len()).unwrap_or(0)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn debug_active_runs(&self) -> usize {
+        self.run_cancels.lock().map(|map| map.len()).unwrap_or(0)
+    }
+
     pub fn cancel_chat(&self, conversation_id: &str) -> bool {
         let mut cancels = self.cancels.lock().expect("cancel lock");
         if let Some(flag) = cancels.get_mut(conversation_id) {
@@ -704,7 +775,10 @@ impl ArgusService {
         builtin_agents()
     }
 
-    pub fn run_agent(
+    /// Start an agent run on a worker thread. Returns the persisted run record
+    /// immediately; progress arrives as `AgentRunChanged` and `ChatDelta`
+    /// events, and `cancel_run` stops it.
+    pub fn start_agent_run(
         self: &Arc<Self>,
         agent_id: &str,
         task: &str,
@@ -714,12 +788,111 @@ impl ArgusService {
         let agent = crate::agents::find_agent(agent_id)
             .ok_or_else(|| ArgusError::NotFound(format!("agent {agent_id}")))?;
         let run = self.db.create_run(agent.id.as_str(), task)?;
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.run_cancels
+            .lock()
+            .expect("run cancel lock")
+            .insert(run.id.clone(), (agent.id.clone(), Arc::clone(&cancel)));
+        let service = Arc::clone(self);
+        let thread_run = run.clone();
+        let project = project_id.map(str::to_string);
+        let task_owned = task.to_string();
+        std::thread::spawn(move || {
+            service.execute_agent_run(thread_run, agent, task_owned, project, sink, cancel);
+        });
+        Ok(run)
+    }
+
+    /// Blocking run used by the CLI and tests.
+    pub fn run_agent(
+        &self,
+        agent_id: &str,
+        task: &str,
+        project_id: Option<&str>,
+        sink: Arc<dyn EventSink>,
+    ) -> Result<AgentRun> {
+        let agent = crate::agents::find_agent(agent_id)
+            .ok_or_else(|| ArgusError::NotFound(format!("agent {agent_id}")))?;
+        let run = self.db.create_run(agent.id.as_str(), task)?;
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.run_cancels
+            .lock()
+            .expect("run cancel lock")
+            .insert(run.id.clone(), (agent.id.clone(), Arc::clone(&cancel)));
+        Ok(self.execute_agent_run(
+            run,
+            agent,
+            task.to_string(),
+            project_id.map(str::to_string),
+            sink,
+            cancel,
+        ))
+    }
+
+    pub(crate) fn execute_agent_run(
+        &self,
+        run: AgentRun,
+        agent: AgentSpec,
+        task: String,
+        project_id: Option<String>,
+        sink: Arc<dyn EventSink>,
+        cancel: Arc<AtomicBool>,
+    ) -> AgentRun {
+        // Remove the cancellation entry regardless of how the run ends.
+        let _slot = RunCancelSlot {
+            map: Arc::clone(&self.run_cancels),
+            key: run.id.clone(),
+        };
+
+        if cancel.load(Ordering::SeqCst) {
+            let _ = self.log_activity(
+                ActivityKind::Agent,
+                format!("agent:{}", agent.id),
+                format!("{} was cancelled before it started", agent.name),
+                serde_json::json!({"agentId": agent.id, "runId": run.id}),
+                ActivityStatus::Cancelled,
+                false,
+            );
+            return finalize_run(
+                self.db(),
+                sink.as_ref(),
+                run,
+                RunStatus::Cancelled,
+                None,
+                Some("cancelled by user".into()),
+            );
+        }
+
         sink.emit(&ArgusEvent::AgentRunChanged {
             run_id: run.id.clone(),
             status: "running".into(),
         });
 
-        let context = crate::context::build_context(&self.db, task, project_id, None)?;
+        let context =
+            match crate::context::build_context(&self.db, &task, project_id.as_deref(), None) {
+                Ok(context) => context,
+                Err(err) => {
+                    return finalize_run(
+                        self.db(),
+                        sink.as_ref(),
+                        run,
+                        RunStatus::Failed,
+                        None,
+                        Some(err.to_string()),
+                    );
+                }
+            };
+        if cancel.load(Ordering::SeqCst) {
+            return finalize_run(
+                self.db(),
+                sink.as_ref(),
+                run,
+                RunStatus::Cancelled,
+                None,
+                Some("cancelled by user".into()),
+            );
+        }
+
         let messages = vec![
             argus_providers::ChatMessage {
                 role: "system".into(),
@@ -732,64 +905,119 @@ impl ArgusService {
         ];
         let route = {
             let registry = self.registry.read().expect("registry lock");
-            registry
-                .resolve(None, None)
-                .map_err(|e| ArgusError::Provider(e.to_string()))?
+            match registry.resolve(None, None) {
+                Ok(route) => route,
+                Err(err) => {
+                    return finalize_run(
+                        self.db(),
+                        sink.as_ref(),
+                        run,
+                        RunStatus::Failed,
+                        None,
+                        Some(err.to_string()),
+                    );
+                }
+            }
         };
-        let provider = self
-            .registry
-            .read()
-            .expect("registry lock")
-            .provider(&route.provider_id)
-            .ok_or_else(|| ArgusError::Provider("provider disappeared".into()))?;
+        let provider = match self.registry_provider(&route.provider_id) {
+            Some(provider) => provider,
+            None => {
+                return finalize_run(
+                    self.db(),
+                    sink.as_ref(),
+                    run,
+                    RunStatus::Failed,
+                    None,
+                    Some("provider disappeared".into()),
+                )
+            }
+        };
 
         let mut output = String::new();
         let mut provider_request = argus_providers::ChatRequest::new(route.model.clone(), messages);
         provider_request.max_tokens = 900;
+        let cancelled_during_stream = Arc::new(AtomicBool::new(false));
+        let stream_cancel = Arc::clone(&cancelled_during_stream);
+        let stream_flag = Arc::clone(&cancel);
         let result = provider.stream(&provider_request, &mut |delta| {
+            if stream_flag.load(Ordering::SeqCst) {
+                stream_cancel.store(true, Ordering::SeqCst);
+                return false;
+            }
             output.push_str(delta);
             sink.emit(&ArgusEvent::ChatDelta {
                 conversation_id: run.id.clone(),
                 delta: delta.to_string(),
             });
+            true
         });
+
+        if cancelled_during_stream.load(Ordering::SeqCst) || cancel.load(Ordering::SeqCst) {
+            let _ = self.log_activity(
+                ActivityKind::Agent,
+                format!("agent:{}", agent.id),
+                format!("{} was cancelled", agent.name),
+                serde_json::json!({
+                    "agentId": agent.id,
+                    "runId": run.id,
+                    "partialBytes": output.len(),
+                }),
+                ActivityStatus::Cancelled,
+                false,
+            );
+            return finalize_run(
+                self.db(),
+                sink.as_ref(),
+                run,
+                RunStatus::Cancelled,
+                None,
+                Some("cancelled by user".into()),
+            );
+        }
+
         match result {
-            Ok(_) => {
-                self.db
-                    .finish_run(&run.id, RunStatus::Completed, Some(&output), None)?;
-                sink.emit(&ArgusEvent::AgentRunChanged {
-                    run_id: run.id.clone(),
-                    status: "completed".into(),
-                });
-                self.log_ok(
+            Ok(usage) => {
+                let _ = self.log_ok(
                     ActivityKind::Agent,
                     format!("agent:{}", agent.id),
                     format!("{} completed a task", agent.name),
-                    serde_json::json!({"agentId": agent.id, "runId": run.id, "sources": context.refs.len()}),
-                )?;
+                    serde_json::json!({
+                        "agentId": agent.id,
+                        "runId": run.id,
+                        "sources": context.refs.len(),
+                        "promptTokens": usage.prompt_tokens,
+                        "completionTokens": usage.completion_tokens,
+                    }),
+                );
+                finalize_run(
+                    self.db(),
+                    sink.as_ref(),
+                    run,
+                    RunStatus::Completed,
+                    Some(output),
+                    None,
+                )
             }
             Err(err) => {
-                self.db
-                    .finish_run(&run.id, RunStatus::Failed, None, Some(&err.to_string()))?;
-                sink.emit(&ArgusEvent::AgentRunChanged {
-                    run_id: run.id.clone(),
-                    status: "failed".into(),
-                });
-                self.log_activity(
+                let text = err.to_string();
+                let _ = self.log_activity(
                     ActivityKind::Agent,
                     format!("agent:{}", agent.id),
                     format!("{} failed", agent.name),
-                    serde_json::json!({"agentId": agent.id, "runId": run.id, "error": err.to_string()}),
+                    serde_json::json!({"agentId": agent.id, "runId": run.id, "error": text}),
                     ActivityStatus::Failed,
                     false,
-                )?;
-                return Err(ArgusError::Provider(err.to_string()));
+                );
+                finalize_run(
+                    self.db(),
+                    sink.as_ref(),
+                    run,
+                    RunStatus::Failed,
+                    None,
+                    Some(text),
+                )
             }
         }
-        let mut finished = run;
-        finished.status = RunStatus::Completed;
-        finished.result = Some(output);
-        Ok(finished)
     }
 
     pub fn list_runs(&self, limit: u32) -> Result<Vec<AgentRun>> {
@@ -803,6 +1031,12 @@ impl ArgusService {
     /// Single source of truth: the same `PermissionBroker` used by tests and by
     /// the CLI. The model is never consulted here.
     pub fn request_permission(&self, request: PermissionRequest) -> Result<Decision> {
+        let now = argus_core::ids::now_ms();
+        // Opportunistic cleanup: expired grants and abandoned approvals must
+        // never accumulate or remain usable.
+        let _ = self.db.delete_expired_grants(now);
+        let _ = self.db.delete_expired_approvals(now);
+
         let policy = self.policy_for(&request.agent_id)?;
         let broker = PermissionBroker::new(policy);
         let grants = self.db.list_grants(&request.agent_id)?;
@@ -811,11 +1045,9 @@ impl ArgusService {
             BrokerOutcome::Allowed { rule } => Decision::Allow { rule },
             BrokerOutcome::Denied { reason } => Decision::Deny { reason },
             BrokerOutcome::NeedsApproval { reason } => {
-                let id = argus_core::new_id("apr");
-                self.pending
-                    .lock()
-                    .expect("pending lock")
-                    .insert(id.clone(), request.clone());
+                let id = self
+                    .db
+                    .create_approval(&request, now, now + APPROVAL_TTL_MS)?;
                 Decision::NeedsApproval {
                     reason,
                     request_id: id,
@@ -841,18 +1073,25 @@ impl ArgusService {
 
     /// User answered an approval prompt.
     pub fn resolve_permission(&self, request_id: &str, allow: bool) -> Result<()> {
-        let request = self
-            .pending
-            .lock()
-            .expect("pending lock")
-            .remove(request_id)
+        let now = argus_core::ids::now_ms();
+        let approval = self
+            .db
+            .take_approval(request_id)?
             .ok_or_else(|| ArgusError::NotFound(format!("approval {request_id}")))?;
+        if approval.expires_at <= now {
+            return Err(ArgusError::Invalid(
+                "this approval request expired; ask the agent to request access again".into(),
+            ));
+        }
+        let request = approval.request;
         if allow {
+            // One operation, ten minutes, exact resource. No standing access.
             self.db.add_grant(
                 &request.agent_id,
                 request.capability,
                 &request.resource,
-                "approved in-app",
+                ONE_SHOT_NOTE,
+                Some(now + APPROVAL_TTL_MS),
             )?;
         }
         self.log_activity(
@@ -864,7 +1103,12 @@ impl ArgusService {
                 request.capability,
                 request.resource
             ),
-            serde_json::json!({"requestId": request_id, "allowed": allow}),
+            serde_json::json!({
+                "requestId": request_id,
+                "allowed": allow,
+                "oneShot": true,
+                "expiresInMs": APPROVAL_TTL_MS,
+            }),
             if allow {
                 ActivityStatus::Ok
             } else {
@@ -874,23 +1118,73 @@ impl ArgusService {
         )
     }
 
+    /// Invalidate every outstanding approval for one agent (used on cancel).
+    pub(crate) fn invalidate_pending_for_agent(&self, agent_id: &str) {
+        let _ = self.db.delete_approvals_for_agent(agent_id);
+    }
+
     pub fn list_pending_permissions(&self) -> Vec<(String, PermissionRequest)> {
-        self.pending
-            .lock()
-            .expect("pending lock")
-            .iter()
-            .map(|(id, request)| (id.clone(), request.clone()))
+        let now = argus_core::ids::now_ms();
+        let _ = self.db.delete_expired_approvals(now);
+        self.db
+            .list_approvals(now)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|approval| (approval.id, approval.request))
             .collect()
     }
 
     /// Agent file read, enforced by the broker.
+    /// Read a file on behalf of an agent, with the broker as the authority.
+    ///
+    /// * outside every approved folder, or a protected filename → denied;
+    /// * inside a folder without a grant → denied with “approval required”
+    ///   (the caller can request an approval id and show the dialog);
+    /// * with a valid grant → the file is opened and its descriptor identity is
+    ///   re-verified; a one-shot approval is consumed by the successful read.
     pub fn agent_read_file(&self, agent_id: &str, path: &str) -> Result<ToolOutcome> {
+        let now = argus_core::ids::now_ms();
+        let _ = self.db.delete_expired_grants(now);
+
         let policy = self.policy_for(agent_id)?;
-        let outcome = crate::tools::read_text_file(&policy, Path::new(path));
-        let (status, detail) = match &outcome {
-            ToolOutcome::Allowed { bytes, .. } => {
-                (ActivityStatus::Ok, serde_json::json!({"bytes": bytes}))
+        let broker = PermissionBroker::new(policy);
+        let grants = self.db.list_grants(agent_id)?;
+        let request = PermissionRequest {
+            agent_id: agent_id.to_string(),
+            capability: Capability::FilesystemRead,
+            resource: path.to_string(),
+            reason: "agent file read".into(),
+        };
+
+        let (outcome, consumed_grant) = match broker.evaluate(&request, &grants) {
+            BrokerOutcome::Denied { reason } => (ToolOutcome::Denied { reason }, false),
+            BrokerOutcome::NeedsApproval { reason } => (
+                ToolOutcome::Denied {
+                    reason: format!("{reason} — approve this operation in the Agent Hub first"),
+                },
+                false,
+            ),
+            BrokerOutcome::Allowed { .. } => {
+                let outcome = crate::tools::read_text_file(broker.policy(), Path::new(path));
+                let consumed = if matches!(outcome, ToolOutcome::Allowed { .. }) {
+                    self.db.consume_one_shot_grants(
+                        agent_id,
+                        Capability::FilesystemRead,
+                        path,
+                        ONE_SHOT_NOTE,
+                    )? > 0
+                } else {
+                    false
+                };
+                (outcome, consumed)
             }
+        };
+
+        let (status, detail) = match &outcome {
+            ToolOutcome::Allowed { bytes, .. } => (
+                ActivityStatus::Ok,
+                serde_json::json!({"bytes": bytes, "oneShotConsumed": consumed_grant}),
+            ),
             ToolOutcome::Denied { reason } => (
                 ActivityStatus::Denied,
                 serde_json::json!({"reason": reason}),
@@ -935,8 +1229,17 @@ impl ArgusService {
         self.db.list_proposals(status)
     }
 
-    /// Apply an approved proposal. Re-checks the policy at apply time, because
-    /// a folder may have been unapproved since the proposal was created.
+    /// Apply an approved proposal.
+    ///
+    /// Hardened in v0.2:
+    /// * the path is re-resolved against the *current* policy (a folder may have
+    ///   been unapproved since the proposal was created);
+    /// * the target must not be a symlink, and its current content must still
+    ///   equal what the proposal recorded (`before`) — otherwise the file changed
+    ///   underneath the review and the proposal is rejected;
+    /// * the new content is written to a `create_new` temporary file in the same
+    ///   directory, so a pre-created symlink at the temp path cannot redirect the
+    ///   write, then atomically renamed over the target.
     pub fn apply_proposal(&self, id: &str) -> Result<()> {
         let proposal = self
             .db
@@ -947,19 +1250,74 @@ impl ArgusService {
                 "this proposal has already been resolved".into(),
             ));
         }
-        self.policy_for("user")?
-            .resolve(Path::new(&proposal.path), Capability::FilesystemWrite)
-            .map_err(|e| ArgusError::Denied(e.to_string()))?;
         let path = PathBuf::from(&proposal.path);
-        let tmp = path.with_extension("argus-tmp");
-        std::fs::write(&tmp, proposal.after.as_bytes())?;
-        std::fs::rename(&tmp, &path)?;
+        self.policy_for("user")?
+            .resolve(&path, Capability::FilesystemWrite)
+            .map_err(|e| ArgusError::Denied(e.to_string()))?;
+
+        if let Ok(meta) = std::fs::symlink_metadata(&path) {
+            if meta.file_type().is_symlink() {
+                return Err(ArgusError::Denied(
+                    "the target is a symlink; proposals cannot replace links".into(),
+                ));
+            }
+        }
+
+        let current = match std::fs::read_to_string(&path) {
+            Ok(text) => Some(text),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+            Err(err) => return Err(ArgusError::Io(err.to_string())),
+        };
+        let unchanged = match &current {
+            Some(text) => *text == proposal.before,
+            None => proposal.before.is_empty(),
+        };
+        if !unchanged {
+            return Err(ArgusError::Invalid(
+                "the file changed after this proposal was created; reject it and create a new proposal"
+                    .into(),
+            ));
+        }
+
+        let parent = path
+            .parent()
+            .ok_or_else(|| ArgusError::Invalid("proposal path has no parent".into()))?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| ArgusError::Invalid("proposal path has no file name".into()))?
+            .to_string_lossy()
+            .to_string();
+        let tmp = parent.join(format!(".{name}.argus-tmp-{id}"));
+
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .map_err(|err| {
+                ArgusError::Invalid(format!(
+                    "could not create a safe temporary file ({}); reject this proposal if a file already exists at its temporary path",
+                    err.kind()
+                ))
+            })?;
+        let write_result = file
+            .write_all(proposal.after.as_bytes())
+            .and_then(|_| file.sync_all());
+        drop(file);
+        if let Err(err) = write_result {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(ArgusError::Io(err.to_string()));
+        }
+        if let Err(err) = std::fs::rename(&tmp, &path) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(ArgusError::Io(err.to_string()));
+        }
+
         self.db.set_proposal_status(id, ProposalStatus::Applied)?;
         self.log_ok(
             ActivityKind::Agent,
             "user",
             format!("Applied edit to {}", proposal.path),
-            serde_json::json!({"proposalId": id, "path": proposal.path}),
+            serde_json::json!({"proposalId": id, "path": proposal.path, "bytes": proposal.after.len()}),
         )
     }
 
@@ -973,19 +1331,17 @@ impl ArgusService {
         )
     }
 
-    fn policy_for(&self, agent_id: &str) -> Result<PathPolicy> {
-        // Approved roots come from the indexed folders plus any explicit grants.
-        let folders = self.db.list_folders()?;
-        let mut roots: Vec<PathBuf> = folders
+    /// The approved folders define the hard boundary. Grants are **not** added
+    /// as roots: an approval narrows a request inside an approved folder, it
+    /// never widens the folder boundary itself.
+    fn policy_for(&self, _agent_id: &str) -> Result<PathPolicy> {
+        let roots: Vec<PathBuf> = self
+            .db
+            .list_folders()?
             .into_iter()
-            .filter(|f| f.enabled)
-            .map(|f| PathBuf::from(f.path))
+            .filter(|folder| folder.enabled)
+            .map(|folder| PathBuf::from(folder.path))
             .collect();
-        for grant in self.db.list_grants(agent_id)? {
-            if grant.capability.is_filesystem() {
-                roots.push(PathBuf::from(grant.scope));
-            }
-        }
         PathPolicy::new(roots)
     }
 
@@ -1002,6 +1358,42 @@ impl ArgusService {
 
     pub fn clear_activity(&self) -> Result<usize> {
         self.db.clear_activity()
+    }
+
+    // -------------------------------------------------------------- retention
+
+    /// How many conversations would a cleanup remove? Read-only.
+    pub fn preview_retention(&self, retention_days: u32) -> Result<usize> {
+        if retention_days == 0 {
+            return Err(ArgusError::Invalid(
+                "retention must be at least one day".into(),
+            ));
+        }
+        self.db.count_prunable_conversations(retention_days)
+    }
+
+    /// Delete conversations older than the window. Only conversations and their
+    /// messages are affected; documents, folders and memories are never
+    /// touched. The UI calls this only after a preview and explicit
+    /// confirmation.
+    pub fn apply_retention(&self, retention_days: u32) -> Result<usize> {
+        if retention_days == 0 {
+            return Err(ArgusError::Invalid(
+                "retention must be at least one day".into(),
+            ));
+        }
+        let removed = self.db.prune_conversations(retention_days)?;
+        self.log_ok(
+            ActivityKind::System,
+            "user",
+            format!("Deleted {removed} conversation(s) older than {retention_days} days"),
+            serde_json::json!({
+                "retentionDays": retention_days,
+                "removed": removed,
+                "scope": "conversations+messages only",
+            }),
+        )?;
+        Ok(removed)
     }
 
     pub fn export_activity(&self, limit: u32) -> Result<String> {
@@ -1140,4 +1532,53 @@ fn which(binary: &str) -> bool {
             })
         })
         .unwrap_or(false)
+}
+
+/// Removes a chat cancellation flag when the turn ends.
+pub(crate) struct CancelSlot {
+    map: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    key: String,
+}
+
+impl Drop for CancelSlot {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.map.lock() {
+            map.remove(&self.key);
+        }
+    }
+}
+
+/// Removes an agent-run cancellation entry when the run ends.
+struct RunCancelSlot {
+    map: RunCancelMap,
+    key: String,
+}
+
+impl Drop for RunCancelSlot {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.map.lock() {
+            map.remove(&self.key);
+        }
+    }
+}
+
+/// Persist the final state of an agent run and emit the change event.
+fn finalize_run(
+    db: &Db,
+    sink: &dyn EventSink,
+    mut run: AgentRun,
+    status: RunStatus,
+    result: Option<String>,
+    error: Option<String>,
+) -> AgentRun {
+    let _ = db.finish_run(&run.id, status, result.as_deref(), error.as_deref());
+    run.status = status;
+    run.finished_at = Some(Timestamp::now());
+    run.result = result;
+    run.error = error;
+    sink.emit(&ArgusEvent::AgentRunChanged {
+        run_id: run.id.clone(),
+        status: format!("{status:?}").to_lowercase(),
+    });
+    run
 }

@@ -106,21 +106,74 @@ fn parse_kind(value: &str) -> ProviderKind {
 
 /// Grants are small enough to live here rather than in their own module.
 impl Db {
+    /// Add a scoped grant. `expires_at` is mandatory in practice: the service
+    /// only issues approvals with a short lifetime.
     pub fn add_grant(
         &self,
         agent_id: &str,
         capability: argus_core::permissions::Capability,
         scope: &str,
         note: &str,
+        expires_at: Option<i64>,
     ) -> Result<()> {
         let id = argus_core::new_id("grt");
         self.with_conn(|conn| {
             conn.execute(
                 "INSERT INTO grants (id, agent_id, capability, scope, granted_at, expires_at, note)
-                 VALUES (?1,?2,?3,?4,?5,NULL,?6)",
-                params![id, agent_id, capability.as_str(), scope, now_ms(), note],
+                 VALUES (?1,?2,?3,?4,?5,?6,?7)",
+                params![
+                    id,
+                    agent_id,
+                    capability.as_str(),
+                    scope,
+                    now_ms(),
+                    expires_at,
+                    note
+                ],
             )?;
             Ok(())
+        })
+    }
+
+    /// Remove one grant by id. Used to consume a one-shot approval.
+    pub fn delete_grant(&self, id: &str) -> Result<()> {
+        self.with_conn(|conn| {
+            conn.execute("DELETE FROM grants WHERE id = ?1", params![id])?;
+            Ok(())
+        })
+    }
+
+    /// Consume one-shot grants matching an exact action. Returns the number
+    /// removed; the caller logs the consumption.
+    pub fn consume_one_shot_grants(
+        &self,
+        agent_id: &str,
+        capability: argus_core::permissions::Capability,
+        scope: &str,
+        note_prefix: &str,
+    ) -> Result<usize> {
+        self.with_conn(|conn| {
+            let removed = conn.execute(
+                "DELETE FROM grants WHERE agent_id = ?1 AND capability = ?2 AND scope = ?3 AND note LIKE ?4",
+                params![
+                    agent_id,
+                    capability.as_str(),
+                    scope,
+                    format!("{note_prefix}%")
+                ],
+            )?;
+            Ok(removed)
+        })
+    }
+
+    /// Delete expired grants. Returns how many were removed.
+    pub fn delete_expired_grants(&self, now: i64) -> Result<usize> {
+        self.with_conn(|conn| {
+            let removed = conn.execute(
+                "DELETE FROM grants WHERE expires_at IS NOT NULL AND expires_at < ?1",
+                params![now],
+            )?;
+            Ok(removed)
         })
     }
 

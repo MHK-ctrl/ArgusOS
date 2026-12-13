@@ -36,6 +36,7 @@ pub enum ArgusEvent {
         folder_id: String,
         scanned: u64,
         added: u64,
+        skipped: u64,
     },
     IndexFinished {
         folder_id: String,

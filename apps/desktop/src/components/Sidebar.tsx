@@ -110,7 +110,7 @@ export function Sidebar({
           <IconButton label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={onToggle}>
             {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
           </IconButton>
-          <span>Version 0.1.0</span>
+          <span>Version 0.2.0</span>
         </div>
       </div>
     </aside>

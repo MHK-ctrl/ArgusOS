@@ -5,6 +5,7 @@
 //! upgraded in place, and `PRAGMA user_version` records the applied version.
 
 mod activity;
+mod approvals;
 mod conversations;
 mod db;
 mod documents;
@@ -15,6 +16,7 @@ mod proposals;
 mod providers;
 
 pub use activity::NewActivity;
+pub use approvals::StoredApproval;
 pub use conversations::NewMessage;
 pub use db::{Db, SCHEMA_VERSION};
 pub use documents::{SearchOptions, StoredChunk};

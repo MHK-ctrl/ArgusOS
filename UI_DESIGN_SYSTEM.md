@@ -7,7 +7,7 @@ written. This document records what was taken, what was changed and how to use i
 
 | Item | Finding |
 |---|---|
-| Workspace | `/Users/rubinakhan/Hamza/FREEBUFF/freebuff-pro-ui` (read-only; 505 MB incl. `node_modules`) |
+| Workspace | `~/Hamza/FREEBUFF/freebuff-pro-ui` (read-only; 505 MB incl. `node_modules`) |
 | Package | `freebuff-pro-ui@1.0.0`, MIT (LICENSE © 2026 Hamza), React 19, TypeScript, Vite |
 | Source files | 316 under `src/` (149 components, 29 motion, 14 effects, 68 3D, 21 theme, 6 hooks) |
 | Token engine | `src/themes/helpers.ts` → `toCssVars()` emits `--fb-*` variables; `src/themes/scales.ts` holds `DEFAULT_SPACE`, `DEFAULT_TYPOGRAPHY`, `DEFAULT_BREAKPOINTS` |
@@ -134,5 +134,8 @@ The rail is also user-collapsible on wide screens (persisted only for the sessio
   build that ships), plus the real Tauri window at 1280×840 (Retina capture) showing Settings.
 - Checked: palette layout, empty/loading/error states, `⌘K` palette, search highlights, badge tones, focus rings,
   sidebar active state, badge/status redundancy in Activity.
+- v0.2 additions verified: approval dialog (light + real dark window), Agent Hub broker panel, Settings retention
+  preview + destructive confirm, Neural Search progress markup, and all eight screens in the real Tauri window via
+  ⌘1–8 plus ⌘K palette.
 - Known gap: no automated visual-regression suite (no DOM test runner wired); screenshots are manual evidence, not
   CI gates. Mobile-width QA was CSS-reviewed but not screenshot-verified at every breakpoint.

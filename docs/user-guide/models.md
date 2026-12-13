@@ -27,8 +27,10 @@ server you started; ArgusOS itself never spawns a model process.
 ## Add a cloud provider
 
 1. **Add provider** → *OpenAI-compatible*, base URL, model id, API key.
-2. The key is stored in the **macOS Keychain** (Linux: a 0600 file, reported in `doctor`). It is never written to
-   config, SQLite, activity or logs.
+2. The key is stored in the **macOS Keychain** (Linux: a 0600 file, reported in `doctor`). The value is written
+   to the OS tool's **stdin**, never to process arguments; it is never written to config, SQLite, activity or
+   logs. If the Keychain refuses access (for example after an unsigned rebuild), the provider is treated as
+   having no credential and requests fail visibly — re-enter the key to overwrite it.
 3. Cloud is **blocked** while the routing policy is *Local only*. Change the policy in Models **only if** you intend
    context to leave the machine, then select the provider explicitly.
 

@@ -57,6 +57,8 @@ jobs:
         working-directory: apps/desktop
       - run: npm run build
         working-directory: apps/desktop
+      - name: Test npm package launcher
+        run: node --test packages/npm/argusos/test/*.test.js
       - name: Audit dependencies (high severity)
         run: npm audit --audit-level=high
         working-directory: apps/desktop

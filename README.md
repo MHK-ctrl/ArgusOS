@@ -7,7 +7,10 @@ approve, lets you find files by what they *say* rather than what they are called
 inspect, and gives narrow AI agents a capability-scoped door to your files — with every decision written to an
 audit log.
 
-It is **not** a Linux distribution with a chatbot bolted on, and it is **not** a cloud service. v0.1 is a working
+The project is prepared for a **public GitHub repository**; the canonical repository must remain public once
+created.
+
+It is **not** a Linux distribution with a chatbot bolted on, and it is **not** a cloud service. v0.2 is a working
 desktop application (Tauri 2 + React 19 + Rust) plus a CLI that shares the exact same engine.
 
 ```
@@ -37,6 +40,10 @@ desktop application (Tauri 2 + React 19 + Rust) plus a CLI that shares the exact
 | Capability broker, canonical-path scope, credential denial, audit log | **Implemented, tested** (application-level, not a kernel sandbox) |
 | Built-in agents with streaming runs and role manifests | **Implemented**; process execution is refused by design |
 | Write proposals with explicit approval | **Implemented, tested** |
+| One-shot, expiring permission approvals (persisted, UI + CLI) | **Implemented, tested** |
+| Agent run cancellation (prompt stop, audited, cancellable) | **Implemented, tested** |
+| Indexing progress events + UI counts | **Implemented, tested** |
+| Retention preview + explicit cleanup (no scheduler) | **Implemented, tested** |
 | Activity log with redaction, export, clear | **Implemented, tested** |
 | Semantic/vector search | **Planned** (interface designed, deliberately not shipped before benchmarks) |
 | Linux packaging, bubblewrap adapter, bootable ISO | **Planned** (see `ROADMAP.md`) |
@@ -62,6 +69,8 @@ First run creates `~/Library/Application Support/ArgusOS/` containing `config.js
 - **Add a model** in *Models*: a loopback llama.cpp server (`http://127.0.0.1:8080/v1`) or an OpenAI-compatible
   endpoint. The offline **mock** provider is always available for testing the pipeline without a model.
 - **Record decisions** in *Memory*; confirmed memories are attached as project context and cited.
+- **Agent file access** in *Agent Hub*: request → review a one-shot, ten-minute approval → read once. Outside
+  approved folders the broker denies outright; approval never widens the boundary.
 - **Watch everything** in *Activity*: file reads, denials, model calls, index runs.
 
 CLI (same engine, no GUI):
@@ -69,6 +78,7 @@ CLI (same engine, no GUI):
 ```bash
 cargo build -p argus-cli
 ./target/debug/argus --help
+./target/debug/argus version
 ./target/debug/argus folders add ~/Documents/notes --label notes
 ./target/debug/argus index
 ./target/debug/argus search "database decision"
@@ -77,6 +87,88 @@ cargo build -p argus-cli
 ```
 
 Set `ARGUS_HOME=/some/dir` to use an isolated data directory (the test-suite and `scripts/bench.sh` do this).
+
+## Distribution
+
+v0.3 added two distribution wrappers around the existing CLI; v0.4 hardens the container packaging and prepares
+two-architecture CI. Neither artifact is published.
+
+### Native desktop application
+
+The Tauri application remains a **native macOS application**; it is not part of the npm package or the container.
+
+```bash
+cd apps/desktop
+npm install
+npm run tauri build
+```
+
+See `packaging/macos/README.md` for the application bundle and signing status (unsigned developer preview).
+
+### npm CLI installation
+
+The npm package installs the native `argus` executable for **macOS Apple Silicon (`darwin-arm64`)** plus a small
+Node.js launcher. It does not contain the desktop application.
+
+Status: **built and tested locally from a tarball; not published to the npm registry.**
+
+```bash
+./scripts/build-npm-package.sh
+npm install -g ./dist/npm/hamzakhan2006-argusos-0.2.0.tgz
+argus version
+argus --help
+```
+
+A reproducible install-and-run test is `./scripts/test-npm-package.sh`. On an unsupported platform npm rejects the
+package (`EBADPLATFORM`); Linux and Windows npm packages are planned but not built.
+
+The future registry command is documented but **not active**:
+
+```bash
+npm install -g @hamzakhan2006/argusos   # only after an owner-approved publish
+```
+
+See `packages/npm/argusos/README.md` for data locations, updating, uninstalling and limitations.
+
+### Docker CLI distribution
+
+The container contains the headless CLI only: no Tauri, no GUI, no browser stack, no server mode. It runs as
+non-root UID 65532 with a read-only root filesystem, a persistent `/data` volume and no network by default.
+
+Status: **Dockerfile, 21-check test contract and a pinned two-architecture CI workflow are prepared, but the image
+has not been built or runtime-tested because Docker is not installed on this machine.** The CI workflow has not
+been executed. v0.5/v0.6 execution is blocked by the missing local Docker runtime, the uncommitted workflow and the
+absence of a public GitHub repository/remote. Nothing is available on Docker Hub.
+
+```bash
+# Requires a working Docker daemon (not installed here).
+./scripts/build-docker-image.sh
+./packaging/docker/test-image.sh
+
+docker run --rm \
+  --network none --read-only --cap-drop=ALL \
+  --security-opt no-new-privileges \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  -e ARGUS_HOME=/data -v argusos-data:/data \
+  argusos:0.2.0 status
+```
+
+Mount host documents explicitly and read-only (`-v "$PWD/docs:/workspace:ro"`); never mount the home directory or
+the Docker socket. See `packaging/docker/README.md`, `docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md` and
+the v0.4 Dockerfile audit/test plan.
+
+### Distribution status
+
+| Artifact | Built locally | Tested locally | Published publicly |
+|---|---|---|---|
+| macOS desktop app (unsigned) | Yes | Yes (manual smoke) | No |
+| npm tarball, `darwin-arm64` | **Yes** | **Yes** (11 install checks, 9 launcher tests) | **No** |
+| Docker image, `linux/arm64`/`amd64` | **No** (Docker unavailable) | **No** (21 checks prepared, 0 run) | **No** |
+
+The Docker validation workflow is configured but has not been executed; it is neither a built image nor a
+publication.
+
+“Published” is never used for a local tarball or a local image tag.
 
 ## Privacy defaults
 
@@ -91,15 +183,26 @@ Set `ARGUS_HOME=/some/dir` to use an isolated data directory (the test-suite and
 ## Testing
 
 ```bash
-# Rust: 67 tests across storage, security, providers, indexer and runtime
+# Rust: 95 tests across storage, security, providers, indexer and runtime
 CARGO_BUILD_JOBS=2 cargo test -p argus-storage -p argus-security -p argus-providers -p argus-indexer -p argus-runtime
 
 # Frontend: 7 unit tests (formatting, excerpt parsing, diff summary)
 cd apps/desktop && npm run typecheck && npm test
 
-# Full check (fmt, clippy, tests, typecheck, build)
+# npm distribution launcher: 9 tests (argv, stdin, exit code, signals, platform)
+node --test packages/npm/argusos/test/*.test.js
+
+# Full check (fmt, clippy, tests, npm launcher, frontend)
 ./scripts/check.sh
+
+# Docker packaging static checks (does not build an image)
+bash -n scripts/*.sh packaging/docker/*.sh
+shellcheck --severity=warning scripts/*.sh packaging/docker/*.sh
+actionlint .github/workflows/*.yml
 ```
+
+Docker image runtime tests are **not** run by `scripts/check.sh`; they require a Docker runtime and a built image.
+Use `./packaging/docker/test-image.sh` when one is available.
 
 ## Repository layout
 
@@ -112,10 +215,17 @@ crates/argus-security/ path policy, permission broker, redaction, credentials
 crates/argus-providers/mock + OpenAI-compatible adapters, routing
 crates/argus-runtime/  service layer shared by the app and the CLI
 crates/argus-cli/      `argus` binary
+packages/npm/argusos/  native CLI npm package (darwin-arm64)
+packaging/docker/      headless CLI Dockerfile, Compose and tests
 docs/                  architecture, security, development, user guide
-scripts/               dev, check, bench
-packaging/             macOS/Linux packaging notes (Linux work is planned)
+scripts/               dev, check, bench, npm/Docker packaging
+packaging/             macOS/Linux packaging notes
 ```
+
+## Version
+
+Application **v0.2.0** (security hardening), with the **v0.3 distribution packaging** milestone (npm wrapper and
+container packaging). See `CHANGELOG.md`, `ROADMAP.md` and `docs/reports/ARGUSOS_V0{2,3}_*.md`.
 
 ## Documentation
 
@@ -131,4 +241,4 @@ packaging/             macOS/Linux packaging notes (Linux work is planned)
 Apache-2.0 for the application code. The design foundation is adapted from **Freebuff Pro UI (MIT)** with
 attribution in `UI_ASSET_MAP.md`. Model licences are the user's responsibility: nothing is bundled or downloaded.
 
-ArgusOS v0.1 is a developer preview. A passing test suite is not a security certification.
+ArgusOS v0.2 is a developer preview. A passing test suite is not a security certification.

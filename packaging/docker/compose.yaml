@@ -1,0 +1,39 @@
+name: argusos
+
+# One-shot CLI helper. Every invocation is a fresh container; there is no
+# server mode and no long-running service. Use:
+#   docker compose -f packaging/docker/compose.yaml run --rm argus status
+#
+# Host folders are not mounted by default. Add them explicitly for a single run:
+#   docker compose -f packaging/docker/compose.yaml run --rm \
+#     -v "$PWD/sample-documents:/workspace:ro" argus folders add /workspace
+services:
+  argus:
+    image: ${ARGUS_IMAGE:-argusos:0.2.0}
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 1
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    working_dir: /workspace
+    environment:
+      ARGUS_HOME: /data
+    volumes:
+      - argusos-data:/data
+    entrypoint:
+      - /usr/local/bin/argus
+    command:
+      - --help
+    labels:
+      com.argusos.surface: cli
+
+volumes:
+  argusos-data:
+    name: ${ARGUS_DATA_VOLUME:-argusos-data}

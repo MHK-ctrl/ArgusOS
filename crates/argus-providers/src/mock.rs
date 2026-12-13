@@ -45,7 +45,7 @@ impl ModelProvider for MockProvider {
     fn stream(
         &self,
         request: &ChatRequest,
-        sink: &mut dyn FnMut(&str),
+        sink: &mut dyn FnMut(&str) -> bool,
     ) -> Result<Usage, ProviderError> {
         let last_user = request
             .messages
@@ -65,7 +65,9 @@ impl ModelProvider for MockProvider {
 
         // Stream in small pieces to exercise the incremental IPC path.
         for piece in reply.split_inclusive(' ') {
-            sink(piece);
+            if !sink(piece) {
+                break;
+            }
         }
         Ok(Usage {
             prompt_tokens: Some(estimate_tokens(request)),
@@ -115,12 +117,38 @@ mod tests {
                         content: "hello argus".into(),
                     }],
                 ),
-                &mut |delta| collected.push_str(delta),
+                &mut |delta| {
+                    collected.push_str(delta);
+                    true
+                },
             )
             .expect("mock never fails");
         assert!(collected.contains("hello argus"));
         assert!(collected.contains("nothing left this machine"));
         assert!(usage.prompt_tokens.unwrap() > 0);
+    }
+
+    #[test]
+    fn a_sink_returning_false_stops_the_stream_promptly() {
+        let provider = MockProvider::new();
+        let mut pieces = 0usize;
+        let usage = provider
+            .stream(
+                &ChatRequest::new(
+                    "mock-echo",
+                    vec![ChatMessage {
+                        role: "user".into(),
+                        content: "hello".into(),
+                    }],
+                ),
+                &mut |_delta| {
+                    pieces += 1;
+                    false
+                },
+            )
+            .expect("stopping is not an error");
+        assert_eq!(pieces, 1, "the provider stops on the first refusal");
+        assert!(usage.completion_tokens.unwrap() > 0);
     }
 
     #[test]

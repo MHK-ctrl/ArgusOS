@@ -26,7 +26,7 @@ rather than replacing it, and keep the base small. This must be recorded as an A
 
 1. `.deb` for the engine + desktop binary, with a desktop entry and icon.
 2. AppImage as a portable fallback.
-3. Systemd **user** unit only if a background service is ever introduced (none in v0.1).
+3. Systemd **user** unit only if a background service is ever introduced (none in the current build).
 
 ## Sandbox plan
 

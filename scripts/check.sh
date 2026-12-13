@@ -23,6 +23,9 @@ cargo test \
   -p argus-indexer \
   -p argus-runtime
 
+echo "== npm launcher =="
+node --test "$ROOT"/packages/npm/argusos/test/*.test.js
+
 echo "== frontend =="
 cd apps/desktop
 if [ ! -d node_modules ]; then

@@ -1,11 +1,15 @@
 //! Credential storage.
 //!
-//! macOS: the login Keychain via the `security` CLI (the value is passed as an
-//! argument, which is visible to processes of the same user for the duration of
-//! the call — documented, not hidden).
-//! Linux: a 0600 file under the Argus home, because there is no single
-//! cross-distro secret service in scope for v0.1. The fallback is reported in
-//! `doctor` so users know exactly what they have.
+//! **macOS:** the login Keychain is accessed through the `/usr/bin/security`
+//! command. The secret is written to the tool's stdin and read from its stdout;
+//! it never appears in a process argument, an environment variable, a temporary
+//! file, or a log line. (v0.1 passed the value as `-w <secret>`, which briefly
+//! exposed it in the process list; that argument path has been removed.)
+//!
+//! **Linux:** a 0600 file under the Argus home. There is no cross-distro
+//! secret-service assumption in v0.2; the fallback is reported by `doctor` and
+//! documented as weaker than the macOS Keychain. It never uses process
+//! arguments.
 
 use argus_core::error::{ArgusError, Result};
 use std::path::{Path, PathBuf};
@@ -21,10 +25,8 @@ pub trait SecretStore: Send + Sync {
 pub fn default_store(data_dir: &Path) -> Box<dyn SecretStore> {
     #[cfg(target_os = "macos")]
     {
-        if Path::new("/usr/bin/security").exists() {
-            return Box::new(KeychainStore::new("ArgusOS"));
-        }
-        Box::new(FileSecretStore::new(data_dir.join("secrets")))
+        let _ = data_dir; // macOS stores credentials in the Keychain, not on disk.
+        Box::new(KeychainStore::new("ArgusOS"))
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -33,21 +35,34 @@ pub fn default_store(data_dir: &Path) -> Box<dyn SecretStore> {
 }
 
 /// macOS Keychain, generic password item per key.
+///
+/// The value is written to the `security` tool's **stdin** (it prompts twice for
+/// a new password) and read back from its stdout. It is never placed in argv,
+/// so `ps`/process inspection cannot see it, and the item keeps the Keychain
+/// access policy the OS tool creates (which survives app rebuilds better than
+/// an ad-hoc-signed binary's own ACL).
 pub struct KeychainStore {
     service: String,
+    tool: PathBuf,
 }
 
 impl KeychainStore {
     pub fn new(service: impl Into<String>) -> Self {
         Self {
             service: service.into(),
+            tool: PathBuf::from("/usr/bin/security"),
         }
     }
 }
 
 impl SecretStore for KeychainStore {
     fn set(&self, key: &str, value: &str) -> Result<()> {
-        let status = std::process::Command::new("/usr/bin/security")
+        if value.contains('\n') || value.contains('\r') {
+            return Err(ArgusError::Invalid(
+                "credentials containing newlines are not supported".into(),
+            ));
+        }
+        let mut child = std::process::Command::new(&self.tool)
             .args([
                 "add-generic-password",
                 "-U",
@@ -58,21 +73,46 @@ impl SecretStore for KeychainStore {
                 "-l",
                 key,
                 "-w",
-                value,
             ])
-            .status()
-            .map_err(|e| ArgusError::Unsupported(format!("keychain unavailable: {e}")))?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err(ArgusError::Unsupported(
-                "keychain rejected the credential".into(),
-            ))
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| ArgusError::Unsupported(format!("keychain tool unavailable: {e}")))?;
+
+        {
+            use std::io::Write;
+            let stdin = child
+                .stdin
+                .as_mut()
+                .ok_or_else(|| ArgusError::Unsupported("could not open keychain stdin".into()))?;
+            // The tool asks for the password and a confirmation.
+            let mut payload = String::with_capacity(value.len() * 2 + 2);
+            payload.push_str(value);
+            payload.push('\n');
+            payload.push_str(value);
+            payload.push('\n');
+            stdin.write_all(payload.as_bytes()).map_err(|e| {
+                ArgusError::Unsupported(format!("could not write to keychain: {e}"))
+            })?;
         }
+
+        let output = child
+            .wait_with_output()
+            .map_err(|e| ArgusError::Unsupported(format!("keychain tool failed: {e}")))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        // The tool's stderr contains prompts/status, never the secret; the exit
+        // status is enough to report a failure without echoing anything.
+        Err(ArgusError::Unsupported(format!(
+            "macOS Keychain rejected the credential (status {})",
+            output.status.code().unwrap_or(-1)
+        )))
     }
 
     fn get(&self, key: &str) -> Result<Option<String>> {
-        let output = std::process::Command::new("/usr/bin/security")
+        let output = std::process::Command::new(&self.tool)
             .args([
                 "find-generic-password",
                 "-a",
@@ -83,9 +123,12 @@ impl SecretStore for KeychainStore {
                 key,
                 "-w",
             ])
+            .stdin(std::process::Stdio::null())
             .output()
-            .map_err(|e| ArgusError::Unsupported(format!("keychain unavailable: {e}")))?;
+            .map_err(|e| ArgusError::Unsupported(format!("keychain tool unavailable: {e}")))?;
         if !output.status.success() {
+            // Not found, locked, or ACL-denied: no usable credential. The caller
+            // treats this as "no credential" rather than failing the whole app.
             return Ok(None);
         }
         let value = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -93,7 +136,7 @@ impl SecretStore for KeychainStore {
     }
 
     fn delete(&self, key: &str) -> Result<()> {
-        let _ = std::process::Command::new("/usr/bin/security")
+        let _ = std::process::Command::new(&self.tool)
             .args([
                 "delete-generic-password",
                 "-a",
@@ -103,16 +146,17 @@ impl SecretStore for KeychainStore {
                 "-l",
                 key,
             ])
+            .stdin(std::process::Stdio::null())
             .output();
         Ok(())
     }
 
     fn is_available(&self) -> bool {
-        Path::new("/usr/bin/security").exists()
+        self.tool.exists()
     }
 
     fn describe(&self) -> String {
-        "macOS Keychain (login keychain, service “ArgusOS”)".into()
+        "macOS Keychain via /usr/bin/security (secret passed on stdin, never argv)".into()
     }
 }
 
@@ -202,10 +246,13 @@ mod tests {
     fn file_store_roundtrip_and_permissions() {
         let tmp = tempfile::tempdir().unwrap();
         let store = FileSecretStore::new(tmp.path().join("secrets"));
-        store.set("provider:local", "sk-test-value").unwrap();
+        // Test-only value; never a real credential.
+        store
+            .set("provider:local", "test-value-not-a-real-key")
+            .unwrap();
         assert_eq!(
             store.get("provider:local").unwrap().as_deref(),
-            Some("sk-test-value")
+            Some("test-value-not-a-real-key")
         );
 
         #[cfg(unix)]
@@ -218,7 +265,25 @@ mod tests {
 
         store.delete("provider:local").unwrap();
         assert!(store.get("provider:local").unwrap().is_none());
-        // Deleting twice is a no-op, not an error.
         store.delete("provider:local").unwrap();
+    }
+
+    /// Opt-in: touches the developer's real login Keychain with a throwaway
+    /// service name. Disabled by default so CI never prompts for keychain
+    /// access. Run with `ARGUS_KEYCHAIN_TEST=1 cargo test -p argus-security`.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn keychain_roundtrip_has_no_argv_path() {
+        if std::env::var_os("ARGUS_KEYCHAIN_TEST").is_none() {
+            return;
+        }
+        let service = format!("ArgusOS-selftest-{}", std::process::id());
+        let store = KeychainStore::new(&service);
+        let value = "selftest-value-not-a-real-credential";
+        store.set("probe", value).expect("keychain set");
+        assert_eq!(store.get("probe").unwrap().as_deref(), Some(value));
+        store.delete("probe").expect("keychain delete");
+        assert!(store.get("probe").unwrap().is_none());
+        assert!(store.describe().contains("never argv"));
     }
 }

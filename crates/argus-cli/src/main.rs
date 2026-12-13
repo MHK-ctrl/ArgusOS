@@ -30,6 +30,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Print the ArgusOS CLI version.
+    Version,
     /// Show version, data directory, index and provider status.
     Status {
         #[arg(long)]
@@ -93,6 +95,11 @@ enum Command {
     Proposals {
         #[command(subcommand)]
         action: ProposalAction,
+    },
+    /// Review and resolve agent access requests.
+    Permissions {
+        #[command(subcommand)]
+        action: PermissionAction,
     },
     /// Print or edit configuration.
     Config {
@@ -196,6 +203,20 @@ enum ProposalAction {
 }
 
 #[derive(Subcommand)]
+enum PermissionAction {
+    /// List outstanding approval requests.
+    List,
+    /// Ask the broker for access on behalf of an agent.
+    Request { agent: String, path: String },
+    /// Approve one operation (the grant expires in ten minutes).
+    Approve { id: String },
+    /// Deny a request.
+    Deny { id: String },
+    /// Perform the single read an approval permits.
+    Read { agent: String, path: String },
+}
+
+#[derive(Subcommand)]
 enum ConfigAction {
     /// Print the current configuration.
     Show,
@@ -215,12 +236,19 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
+    // Version is deliberately handled before the service is opened: it must work
+    // with an unwritable or absent data directory (for packaging smoke tests).
+    if matches!(&cli.command, Command::Version) {
+        println!("argus {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     let data_dir = match cli.home {
         Some(dir) => dir,
         None => argus_core::config::default_data_dir()?,
     };
     let service = ArgusService::open(&data_dir)?;
     match cli.command {
+        Command::Version => unreachable!("handled before the service is opened"),
         Command::Status { json } => status(&service, json),
         Command::Doctor => {
             for check in service.doctor()? {
@@ -283,6 +311,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         Command::Agents { action } => agents(service, action),
         Command::Activity { kind, limit, json } => activity(&service, kind, limit, json),
         Command::Proposals { action } => proposals(&service, action),
+        Command::Permissions { action } => permissions(&service, action),
         Command::Config { action } => config(&service, action),
     }
 }
@@ -609,6 +638,67 @@ fn proposals(
             service.reject_proposal(&id)?;
             println!("rejected {id}");
         }
+    }
+    Ok(())
+}
+
+fn permissions(
+    service: &Arc<ArgusService>,
+    action: PermissionAction,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use argus_core::permissions::{Capability, Decision, PermissionRequest};
+    match action {
+        PermissionAction::List => {
+            let pending = service.list_pending_permissions();
+            if pending.is_empty() {
+                println!("No pending approval requests.");
+            }
+            for (id, request) in pending {
+                println!(
+                    "{id}  {}  {}  {}",
+                    request.agent_id, request.capability, request.resource
+                );
+            }
+        }
+        PermissionAction::Request { agent, path } => {
+            let decision = service.request_permission(PermissionRequest {
+                agent_id: agent,
+                capability: Capability::FilesystemRead,
+                resource: path,
+                reason: "requested from argus CLI".into(),
+            })?;
+            match decision {
+                Decision::Allow { rule } => println!("allowed ({rule})"),
+                Decision::NeedsApproval { reason, request_id } => {
+                    println!("approval required: {reason}");
+                    println!("request: {request_id}");
+                    println!("resolve with: argus permissions approve {request_id}");
+                }
+                Decision::Deny { reason } => println!("denied: {reason}"),
+            }
+        }
+        PermissionAction::Approve { id } => {
+            service.resolve_permission(&id, true)?;
+            println!("approved {id} (one operation, ten minutes)");
+        }
+        PermissionAction::Deny { id } => {
+            service.resolve_permission(&id, false)?;
+            println!("denied {id}");
+        }
+        PermissionAction::Read { agent, path } => match service.agent_read_file(&agent, &path)? {
+            argus_runtime::ToolOutcome::Allowed {
+                content,
+                truncated,
+                bytes,
+            } => {
+                println!(
+                    "allowed ({bytes} bytes{})",
+                    if truncated { ", truncated" } else { "" }
+                );
+                println!("{content}");
+            }
+            argus_runtime::ToolOutcome::Denied { reason } => println!("denied: {reason}"),
+        },
     }
     Ok(())
 }

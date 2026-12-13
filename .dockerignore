@@ -1,0 +1,24 @@
+# Docker only needs the Rust workspace and license. Keep build context small and
+# never send local data, node_modules, frontend assets, tests or reports.
+.git
+.github
+target
+dist
+**/node_modules
+apps/desktop
+packages
+docs
+packaging/macos
+packaging/linux
+scripts
+skills
+tests
+*.md
+*.tgz
+.env
+.env.*
+*.pem
+*.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

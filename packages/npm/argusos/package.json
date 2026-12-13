@@ -1,0 +1,42 @@
+{
+  "name": "@hamzakhan2006/argusos",
+  "version": "0.2.0",
+  "description": "Native ArgusOS CLI: local-first document indexing, search, memory and agent runtime.",
+  "license": "Apache-2.0",
+  "author": "Hamza Khan",
+  "bin": {
+    "argus": "bin/argus.js"
+  },
+  "main": "lib/launcher.js",
+  "files": [
+    "bin/",
+    "lib/",
+    "vendor/darwin-arm64/argus",
+    "README.md",
+    "LICENSE"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "argusos",
+    "local-first",
+    "cli",
+    "sqlite",
+    "full-text-search",
+    "ai",
+    "privacy"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

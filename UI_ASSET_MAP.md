@@ -2,7 +2,7 @@
 
 Where every visual decision came from, and what was deliberately left behind.
 
-**Source workspace:** `/Users/rubinakhan/Hamza/FREEBUFF/freebuff-pro-ui`
+**Source workspace:** `~/Hamza/FREEBUFF/freebuff-pro-ui`
 **Status of the source:** read-only, **unmodified**. No files were added, edited, renamed or deleted there. Nothing
 was installed into it. Its `node_modules`, `dist`, `.git` and caches were not copied into ArgusOS.
 
@@ -99,5 +99,5 @@ Apache-2.0.
 ## 7. Verification
 
 Every path in this document was checked on disk before writing. The source workspace was confirmed unmodified by
-running `git -C /Users/rubinakhan/Hamza/FREEBUFF/freebuff-pro-ui status --porcelain` **after** the ArgusOS
+running `git -C ~/Hamza/FREEBUFF/freebuff-pro-ui status --porcelain` **after** the ArgusOS
 screenshots were taken (output recorded in the final engineering report).

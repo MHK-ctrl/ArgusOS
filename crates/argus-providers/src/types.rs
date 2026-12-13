@@ -60,7 +60,7 @@ pub trait ModelProvider: Send + Sync {
     fn stream(
         &self,
         request: &ChatRequest,
-        sink: &mut dyn FnMut(&str),
+        sink: &mut dyn FnMut(&str) -> bool,
     ) -> Result<Usage, ProviderError>;
 
     /// Cheap liveness/credential check used by the Models screen.

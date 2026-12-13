@@ -182,3 +182,118 @@ with attribution and the original workspace left untouched.
 read-only workspace rather than a fork.
 
 **Status:** accepted.
+
+---
+
+## ADR-015 — Keychain secret via stdin, not argv
+
+**Context:** v0.1 spawned `/usr/bin/security add-generic-password ... -w <secret>`, exposing the credential in the
+process list for the duration of the call.
+
+**Decision:** pipe the secret to the tool's stdin (it prompts for the value and a confirmation). Keep the Keychain
+and the CLI's stable access policy; do not introduce a native Security.framework binding (its per-binary ACL made
+dev rebuilds unreliable and slowed tests by seconds).
+
+**Consequences:** + no argv exposure; + still OS-managed storage; − the secret exists in the parent pipe buffer
+during the call; − Linux keeps the 0600 file fallback.
+
+**Status:** accepted, tested (opt-in keychain roundtrip).
+
+---
+
+## ADR-016 — Approvals are persisted and one-shot
+
+**Context:** v0.1 approvals lived in memory, never expired, could not be resolved by another process, and the
+broker added the approved scope as a *root*, letting an approval widen the folder boundary.
+
+**Decision:** migration **v2** adds `approvals`; approvals expire in 10 minutes, are bound to the exact path, and
+create a one-shot grant that a successful read consumes. Roots come only from approved folders; outside-root
+requests are hard-denied. Approvals are deleted-and-returned in one transaction.
+
+**Consequences:** + approvals survive restarts and work from the CLI; + reuse and boundary-widening are
+impossible; − the first agent read of any file now requires a decision; − downgrade loses pending approvals only.
+
+**Status:** accepted, migration + lifecycle tests.
+
+---
+
+## ADR-017 — Verify the opened descriptor; revalidate proposals
+
+**Context:** canonicalising a path and then opening it leaves a swap window; applying a reviewed proposal could
+overwrite a file that changed since review or be redirected by a symlink at the temporary path.
+
+**Decision:** reads use `open` (non-blocking, regular-file only) and then verify the descriptor's real path via
+`F_GETPATH`/`/proc/self/fd` against the roots. Proposal apply requires unchanged content, refuses a symlink
+target, writes to a `create_new` temp file, fsyncs, and renames atomically.
+
+**Consequences:** + the actual object, not a stale string, is authorized; + review content is enforced; − a
+same-user directory-write race remains between the last resolve and rename; no `openat` capability chain yet.
+
+**Status:** accepted; residual documented.
+
+---
+
+## ADR-018 — Cancellation-aware streams; explicit retention
+
+**Context:** agent runs could not be stopped; chat cancel flags leaked; indexing reported nothing until the end;
+the retention setting implied automatic deletion that did not exist.
+
+**Decision:** provider sinks return `bool` (false = stop reading); runtime uses RAII guards to remove cancellation
+entries; `cancel_run` persists `cancelled` and invalidates pending approvals. Indexing emits throttled progress.
+Retention becomes preview + explicit destructive delete (conversations/messages only), with no scheduler.
+
+**Consequences:** + runs stop at the next chunk; + state stays bounded; + progress is truthful; + no silent
+deletion; − a blocked socket read cannot be interrupted mid-read; − cleanup is manual.
+
+**Status:** accepted, tested.
+
+---
+
+## ADR-019 — One platform-restricted npm package, not optional-dependency fan-out
+
+**Context:** npm binaries can be shipped as per-platform packages pulled in with `optionalDependencies`, or as one
+package restricted to a platform. Only `darwin-arm64` has a compiled, tested binary.
+
+**Decision:** until more platforms are verified, ship one package with `os: ["darwin"]`, `cpu: ["arm64"]` and the
+binary at `vendor/darwin-arm64/argus`. npm rejects other platforms with `EBADPLATFORM`; the launcher also fails
+clearly if forced. Adding a platform means adding a binary, updating the supported map and tests, and only then
+advertising it.
+
+**Consequences:** + no fake platform coverage and no installer complexity; + a future optional-package layout can
+reuse the launcher; − Linux/Windows users cannot install from npm yet; − scope ownership still needs owner
+confirmation before publishing.
+
+**Status:** accepted.
+
+---
+
+## ADR-020 — Distroless non-root runtime; desktop excluded from the image
+
+**Context:** a container could try to host the Tauri GUI (X11/Wayland/VNC) or ship a full Debian userland. Both
+add attack surface and confuse the product boundary.
+
+**Decision:** build only `argus-cli` in a pinned Rust builder and run it on `gcr.io/distroless/cc-debian12:nonroot`
+at UID/GID 65532, with a direct entrypoint, `/data` as `ARGUS_HOME`, and no shell, package manager, Node, Rust or
+GUI stack. Host folders are explicit read-only mounts; the network is disabled in documented commands. Compose is
+provided only as a one-shot helper, not a service.
+
+**Consequences:** + small, low-surface runtime; + native CLI behaviour is preserved; + no root runtime; − Docker
+shares the host kernel and is not an egress firewall; − image build/runtime remain unverified until Docker is
+available; − distroless has no shell for debugging.
+
+**Status:** accepted; verification blocked by absent Docker.
+
+---
+
+## ADR-021 — Local artifacts are never described as published
+
+**Context:** a local `npm pack` tarball and `docker build` tag are easy to mistake for registry releases.
+
+**Decision:** documentation and reports distinguish built, tested, packaged and published states. Registry commands
+use the requested `@hamzakhan2006/argusos` identity and a `<DOCKERHUB_NAMESPACE>` placeholder, and are documented
+as future owner-operated steps. No login, publish, push, tag or repository creation occurs in the milestone.
+
+**Consequences:** + no false availability claims; + publication remains an explicit owner decision; − users must
+build/install the tarball locally for now.
+
+**Status:** accepted.

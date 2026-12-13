@@ -10,6 +10,7 @@ import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
 import { LoadingRows } from '../components/EmptyState'
 import { Field, Input, Select } from '../components/Field'
+import { ConfirmDialog } from '../components/Modal'
 
 export function Settings({
   status,
@@ -23,6 +24,9 @@ export function Settings({
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [retentionPreview, setRetentionPreview] = useState<number | null>(null)
+  const [retentionBusy, setRetentionBusy] = useState(false)
+  const [retentionMessage, setRetentionMessage] = useState<string | null>(null)
 
   const loadConfig = async () => {
     try {
@@ -115,7 +119,11 @@ export function Settings({
             <Card>
               <CardHead title="History & resources" subtitle="Nothing runs in the background while you are idle." />
               <div className="card-body">
-                <Field label="Conversation retention (days)" hint="Leave empty to keep history indefinitely." htmlFor="settings-retention">
+                <Field
+                  label="Conversation retention (days)"
+                  hint="Not scheduled automatically. Preview and delete explicitly below; documents and memories are never touched."
+                  htmlFor="settings-retention"
+                >
                   <Input
                     id="settings-retention"
                     type="number"
@@ -129,6 +137,38 @@ export function Settings({
                     }
                   />
                 </Field>
+                <div className="row">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!config.retentionDays || retentionBusy}
+                    loading={retentionBusy}
+                    onClick={() => {
+                      const days = config.retentionDays
+                      if (!days) return
+                      setRetentionBusy(true)
+                      void api
+                        .previewRetention(days)
+                        .then((count) => {
+                          setRetentionPreview(count)
+                          setRetentionMessage(null)
+                        })
+                        .catch((err: unknown) =>
+                          setError(err instanceof Error ? err.message : 'Preview failed'),
+                        )
+                        .finally(() => setRetentionBusy(false))
+                    }}
+                  >
+                    Preview cleanup
+                  </Button>
+                  {retentionPreview !== null ? (
+                    <Badge tone={retentionPreview > 0 ? 'warning' : 'success'}>
+                      {retentionPreview} conversation{retentionPreview === 1 ? '' : 's'} older than{' '}
+                      {config.retentionDays} days
+                    </Badge>
+                  ) : null}
+                  {retentionMessage ? <span className="caption muted">{retentionMessage}</span> : null}
+                </div>
                 <Field label="Unload idle local model after (seconds)" hint="0 disables the timer. Applies to providers that support unloading." htmlFor="settings-idle">
                   <Input
                     id="settings-idle"
@@ -288,6 +328,38 @@ export function Settings({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={retentionPreview !== null && retentionPreview > 0}
+        title="Delete old conversations?"
+        danger
+        confirmLabel="Delete conversations"
+        busy={retentionBusy}
+        message={
+          <>
+            {retentionPreview} conversation{retentionPreview === 1 ? '' : 's'} and their messages older than{' '}
+            {config?.retentionDays} days will be deleted. This cannot be undone. Indexed documents, folders and memories
+            are not affected. Export anything you need first.
+          </>
+        }
+        onClose={() => setRetentionPreview(null)}
+        onConfirm={() => {
+          const days = config?.retentionDays
+          if (!days) return
+          setRetentionBusy(true)
+          void api
+            .applyRetention(days)
+            .then((removed) => {
+              setRetentionPreview(null)
+              setRetentionMessage(`Deleted ${removed} conversation(s).`)
+              void refreshStatus()
+            })
+            .catch((err: unknown) =>
+              setError(err instanceof Error ? err.message : 'Cleanup failed'),
+            )
+            .finally(() => setRetentionBusy(false))
+        }}
+      />
     </div>
   )
 }

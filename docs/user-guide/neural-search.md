@@ -30,6 +30,8 @@ For “name only” files the result row says so and the preview explains why. A
 
 ## Maintenance
 
+- While indexing runs, the folder row shows real counts (scanned / added / skipped), throttled to avoid flooding
+  the UI. There is no percentage: the total eligible-file count is not known until the walk ends.
 - **Index now** re-scans one folder incrementally: unchanged files (same size and mtime) are skipped.
 - **Re-index all** does the same for every enabled folder, sequentially in the background.
 - Deleted files disappear from results on the next scan.

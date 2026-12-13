@@ -305,3 +305,77 @@ fn proposals_are_pending_until_resolved() {
         0
     );
 }
+
+#[test]
+fn retention_preview_and_delete_are_bounded_to_old_conversations() {
+    let dir = temp_folder();
+    let db = Db::open(dir.path().join("argus.sqlite3")).expect("open");
+    let old = db.create_conversation(None, "old thread").unwrap();
+    let recent = db.create_conversation(None, "recent thread").unwrap();
+    db.append_message(crate::NewMessage {
+        conversation_id: &old.id,
+        role: argus_core::models::Role::User,
+        content: "old",
+        model_id: None,
+        provider_id: None,
+        context_refs: &[],
+        error: None,
+    })
+    .unwrap();
+
+    // Backdate only the old conversation by 90 days.
+    let ninety_days = 90 * 86_400_000_i64;
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE conversations SET updated_at = updated_at - ?1 WHERE id = ?2",
+            rusqlite::params![ninety_days, old.id],
+        )?;
+        Ok(())
+    })
+    .unwrap();
+
+    assert_eq!(db.count_prunable_conversations(30).unwrap(), 1);
+    assert_eq!(db.count_prunable_conversations(120).unwrap(), 0);
+
+    let removed = db.prune_conversations(30).unwrap();
+    assert_eq!(removed, 1);
+    assert!(db.get_conversation(&old.id).unwrap().is_none());
+    assert!(db.get_conversation(&recent.id).unwrap().is_some());
+    assert!(
+        db.list_messages(&old.id).unwrap().is_empty(),
+        "messages cascade"
+    );
+}
+
+#[test]
+fn v1_database_upgrades_to_v2_without_data_loss() {
+    let dir = temp_folder();
+    let db = Db::open(dir.path().join("argus.sqlite3")).expect("open");
+    let folder = db.add_folder(dir.path().to_str().unwrap(), "Kept").unwrap();
+    seed_document(&db, &folder.id, "keep.md", "content that must survive");
+
+    // Simulate a v0.1 database: remove the v2 table and set user_version back.
+    db.with_conn(|conn| {
+        conn.execute_batch("DROP TABLE approvals; PRAGMA user_version = 1;")?;
+        Ok(())
+    })
+    .unwrap();
+    drop(db);
+
+    let upgraded = Db::open(dir.path().join("argus.sqlite3")).expect("reopen migrates");
+    assert_eq!(upgraded.list_folders().unwrap().len(), 1, "folders survive");
+    let hits = upgraded
+        .search(
+            "survive",
+            argus_core::models::SearchQuery {
+                text: String::new(),
+                folder_id: None,
+                limit: 10,
+            }
+            .into(),
+        )
+        .unwrap();
+    assert_eq!(hits.len(), 1, "index survives the migration");
+    // The new table exists and is usable.
+    assert!(upgraded.list_approvals(0).unwrap().is_empty());
+}

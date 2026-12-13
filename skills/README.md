@@ -1,6 +1,6 @@
 # Skills
 
-**v0.1 ships no downloadable skills.** The seven built-in agents are declared in
+**v0.2 ships no downloadable skills.** The seven built-in agents are declared in
 `crates/argus-runtime/src/agents.rs` as `AgentSpec` values — data, not code — so their purpose, system prompt and
 capability list can be reviewed in one place and displayed verbatim in the Agent Hub.
 

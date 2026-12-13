@@ -45,7 +45,7 @@ npx tauri build --no-bundle    # just the binary, useful for benchmarks
 CLI:
 
 ```bash
-cargo build --release -p argus-cli     # target/release/argus (3.6 MB)
+cargo build --release -p argus-cli     # target/release/argus (~3.7 MB)
 ```
 
 ## 4. Test
@@ -54,11 +54,26 @@ cargo build --release -p argus-cli     # target/release/argus (3.6 MB)
 ./scripts/check.sh                                  # everything
 cargo test -p argus-storage -p argus-security \
            -p argus-providers -p argus-indexer -p argus-runtime
+node --test packages/npm/argusos/test/*.test.js    # npm launcher
 cd apps/desktop && npm run typecheck && npm test
 ```
 
 The Tauri crate is excluded from the default test command because it needs platform WebView libraries; it is still
 type-checked by the build.
+
+## 4a. Distribution packaging
+
+```bash
+./scripts/build-npm-package.sh     # stages the real darwin-arm64 binary + tarball in dist/npm
+./scripts/test-npm-package.sh      # isolated global-prefix install and CLI smoke tests
+
+./scripts/build-docker-image.sh    # requires Docker; not available in this environment
+./packaging/docker/test-image.sh   # 21 container checks, isolated volume
+```
+
+The npm tarball is built and tested locally but **not published**. The Docker image is not built or tested because
+Docker is absent; the pinned multi-arch CI workflow is prepared but not executed. See `packaging/docker/README.md`,
+`docs/reports/ARGUSOS_V04_*.md` and `docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md`.
 
 ## 5. Data directory
 

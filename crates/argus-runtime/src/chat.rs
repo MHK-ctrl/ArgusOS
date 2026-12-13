@@ -30,6 +30,8 @@ impl ArgusService {
         sink: Arc<dyn crate::events::EventSink>,
         cancel: Arc<AtomicBool>,
     ) -> Option<String> {
+        // Remove the cancellation flag however this turn exits.
+        let _cancel_slot = self.cancel_slot(&conversation_id);
         sink.emit(&ArgusEvent::ChatStarted {
             conversation_id: conversation_id.clone(),
             run_id: conversation_id.clone(),
@@ -162,13 +164,14 @@ impl ArgusService {
         let result = provider.stream(&chat_request, &mut |delta| {
             if cancel.load(Ordering::SeqCst) {
                 cancelled = true;
-                return;
+                return false;
             }
             output.push_str(delta);
             sink.emit(&ArgusEvent::ChatDelta {
                 conversation_id: conversation_id.clone(),
                 delta: delta.to_string(),
             });
+            true
         });
 
         if cancelled || cancel.load(Ordering::SeqCst) {

@@ -40,9 +40,10 @@ representing the community in public spaces.
 
 ## Enforcement
 
-Report abusive, harassing, or otherwise unacceptable behaviour to the maintainers at `conduct@argusos.dev`
-(placeholder until the repository is published). All complaints will be reviewed and investigated promptly and
-fairly. Maintainers are obligated to respect the privacy and security of the reporter.
+Report abusive, harassing, or otherwise unacceptable behaviour to the repository owner privately through GitHub.
+Do not publish personal contact details or open a public issue containing sensitive information. A dedicated
+conduct contact must be configured before public launch. All complaints will be reviewed and investigated promptly
+and fairly. Maintainers are obligated to respect the privacy and security of the reporter.
 
 ## Enforcement guidelines
 

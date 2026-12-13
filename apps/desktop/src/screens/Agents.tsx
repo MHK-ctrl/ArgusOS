@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Play, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Play, ShieldAlert, ShieldCheck, Square } from 'lucide-react'
 import { api, onArgusEvent } from '../lib/api'
 import { relativeTime } from '../lib/format'
-import type { AgentRun, AgentSpec } from '../lib/types'
+import type { AgentRun, AgentSpec, PermissionDecision, ToolOutcome } from '../lib/types'
+import { ApprovalDialog, type ApprovalDetails } from '../components/ApprovalDialog'
 import type { ScreenProps } from '../App'
 import { PageHeader, Notice } from '../components/Notice'
 import { Card, CardHead } from '../components/Card'
@@ -20,8 +21,18 @@ export function Agents({ navigate }: ScreenProps) {
   const [task, setTask] = useState('')
   const [output, setOutput] = useState('')
   const [running, setRunning] = useState(false)
+  const [activeRunId, setActiveRunId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const outputRef = useRef<HTMLDivElement>(null)
+
+  // Broker demonstration: request → approve → read (one operation).
+  const [filePath, setFilePath] = useState('')
+  const [decision, setDecision] = useState<PermissionDecision | null>(null)
+  const [approval, setApproval] = useState<ApprovalDetails | null>(null)
+  const [approvalBusy, setApprovalBusy] = useState(false)
+  const [approvalError, setApprovalError] = useState<string | null>(null)
+  const [readResult, setReadResult] = useState<ToolOutcome | null>(null)
+  const [brokerBusy, setBrokerBusy] = useState(false)
 
   const load = async () => {
     try {
@@ -43,8 +54,9 @@ export function Agents({ navigate }: ScreenProps) {
       if (event.type === 'chatDelta') {
         setOutput((text) => text + event.delta)
       } else if (event.type === 'agentRunChanged') {
-        if (event.status === 'completed' || event.status === 'failed') {
+        if (['completed', 'failed', 'cancelled'].includes(event.status)) {
           setRunning(false)
+          setActiveRunId(null)
           void api.listRuns(12).then(setRuns)
         }
       }
@@ -66,7 +78,8 @@ export function Agents({ navigate }: ScreenProps) {
     setOutput('')
     setError(null)
     try {
-      await api.runAgent(selected.id, task.trim(), null)
+      const run = await api.runAgent(selected.id, task.trim(), null)
+      setActiveRunId(run.id)
       setTask('')
     } catch (err) {
       setRunning(false)
@@ -166,7 +179,21 @@ export function Agents({ navigate }: ScreenProps) {
                   <Button size="sm" icon={<Play size={14} />} onClick={() => void run()} disabled={!task.trim() || running} loading={running}>
                     Run agent
                   </Button>
-                  <span className="caption muted">Output streams below; the run is recorded even if it fails.</span>
+                  {running ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<Square size={13} />}
+                      onClick={() => {
+                        if (activeRunId) void api.cancelRun(activeRunId)
+                      }}
+                    >
+                      Stop
+                    </Button>
+                  ) : null}
+                  <span className="caption muted">
+                    Output streams below; completed, failed and cancelled runs are all recorded.
+                  </span>
                 </div>
                 {output ? (
                   <div className="bubble" data-role="assistant" style={{ maxWidth: '100%' }}>
@@ -179,7 +206,118 @@ export function Agents({ navigate }: ScreenProps) {
           ) : null}
 
           <Card>
-            <CardHead title="Recent runs" subtitle="Persisted locally, including failures." />
+            <CardHead
+              title="Broker access (one operation)"
+              subtitle="The model never grants itself access. Request, review, then read once."
+            />
+            <div className="card-body">
+              <div className="row" style={{ alignItems: 'flex-end' }}>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <label className="field-label" htmlFor="broker-path">File path</label>
+                  <input
+                    id="broker-path"
+                    className="input"
+                    value={filePath}
+                    onChange={(event) => setFilePath(event.target.value)}
+                    placeholder="/Users/you/Projects/notes/decision.md"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!filePath.trim() || !selected || brokerBusy}
+                  loading={brokerBusy}
+                  onClick={() => {
+                    if (!selected) return
+                    setBrokerBusy(true)
+                    setReadResult(null)
+                    setApprovalError(null)
+                    void api
+                      .requestFileAccess(selected.id, filePath.trim())
+                      .then((result) => {
+                        setDecision(result)
+                        if (result.kind === 'needsApproval') {
+                          setApproval({
+                            requestId: result.requestId,
+                            agentName: selected.name,
+                            capability: 'filesystem.read',
+                            resource: filePath.trim(),
+                            reason: result.reason,
+                          })
+                        }
+                      })
+                      .catch((err: unknown) =>
+                        setError(err instanceof Error ? err.message : 'Request failed'),
+                      )
+                      .finally(() => setBrokerBusy(false))
+                  }}
+                >
+                  Request access
+                </Button>
+              </div>
+
+              {decision ? (
+                <div className="row-tight">
+                  <Badge
+                    tone={
+                      decision.kind === 'allow'
+                        ? 'success'
+                        : decision.kind === 'needsApproval'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {decision.kind === 'allow'
+                      ? 'allowed'
+                      : decision.kind === 'needsApproval'
+                        ? 'approval required'
+                        : 'denied'}
+                  </Badge>
+                  <span className="caption muted">
+                    {decision.kind === 'deny' ? decision.reason : decision.kind === 'needsApproval' ? 'One read, ten minutes, this path only.' : decision.rule}
+                  </span>
+                  {decision.kind === 'allow' || decision.kind === 'needsApproval' ? (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (!selected) return
+                        setBrokerBusy(true)
+                        void api
+                          .agentReadFile(selected.id, filePath.trim())
+                          .then(setReadResult)
+                          .catch((err: unknown) =>
+                            setError(err instanceof Error ? err.message : 'Read failed'),
+                          )
+                          .finally(() => {
+                            setBrokerBusy(false)
+                            setDecision(null)
+                          })
+                      }}
+                      loading={brokerBusy}
+                    >
+                      Read once
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {readResult ? (
+                readResult.kind === 'allowed' ? (
+                  <pre className="mono-wrap" style={{ whiteSpace: 'pre-wrap', maxHeight: 180, overflow: 'auto', margin: 0, background: 'var(--fb-color-surface-alt)', padding: 'var(--fb-space-sm)', borderRadius: 'var(--fb-radius-md)' }}>
+                    {readResult.content}
+                  </pre>
+                ) : (
+                  <Notice tone="warning">{readResult.reason}</Notice>
+                )
+              ) : null}
+              <div className="caption muted">
+                Outside approved folders the broker denies outright; approval cannot widen that boundary.
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHead title="Recent runs" subtitle="Persisted locally, including failures and cancellations." />
             <div className="list">
               {runs.length === 0 ? (
                 <EmptyState compact icon={<Play size={18} />} title="No runs yet" description="Pick an agent and give it a task to see the lifecycle." />
@@ -203,6 +341,38 @@ export function Agents({ navigate }: ScreenProps) {
           </Card>
         </div>
       </div>
+
+      <ApprovalDialog
+        open={approval !== null}
+        details={approval}
+        busy={approvalBusy}
+        error={approvalError}
+        onApprove={() => {
+          if (!approval) return
+          setApprovalBusy(true)
+          void api
+            .resolvePermission(approval.requestId, true)
+            .then(() => {
+              setApproval(null)
+              setApprovalError(null)
+              setDecision({ kind: 'allow', rule: 'one-shot approval' })
+            })
+            .catch((err: unknown) => setApprovalError(err instanceof Error ? err.message : 'Approval failed'))
+            .finally(() => setApprovalBusy(false))
+        }}
+        onDeny={() => {
+          if (!approval) return
+          setApprovalBusy(true)
+          void api
+            .resolvePermission(approval.requestId, false)
+            .then(() => {
+              setApproval(null)
+              setDecision(null)
+            })
+            .catch((err: unknown) => setApprovalError(err instanceof Error ? err.message : 'Denial failed'))
+            .finally(() => setApprovalBusy(false))
+        }}
+      />
     </div>
   )
 }

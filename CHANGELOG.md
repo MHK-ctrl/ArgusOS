@@ -3,6 +3,130 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
+## [v0.4 packaging milestone] — Docker verification preparation (2026-12-13)
+
+Application remains **0.2.0**. No image was built, pushed, signed or published. Docker is still unavailable on
+the development Mac.
+
+### Added
+
+- `.github/workflows/docker-validation.yml`: pinned `actions/checkout`/`actions/upload-artifact` SHAs, native
+  `linux/amd64` and `linux/arm64` matrix jobs, 21-check image tests, image metadata/logs and per-arch image archives
+  uploaded as CI artifacts. No registry login, push or publication.
+- `docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md` and v0.4 engineering reports (public technical subset).
+- `ARGUS_EXPECT_PLATFORM` support in the image test script and local image ID/platform/size/build-time output in the
+  build script.
+
+### Changed
+
+- Dockerfile build layer now guards desktop-member removal, verifies the produced binary is an ELF 64-bit
+  executable, and sets `/data` mode 0700 for the non-root owner.
+- `packaging/docker/test-image.sh` expanded from 14 to **21 checks**: OCI labels, hardened run profile, broker denial
+  for an unapproved mounted folder, SQLite WAL/schema inspection via `docker cp` + Python, exit-code propagation,
+  no-shell check and explicit platform assertion. It refuses to reuse pre-existing volumes/containers.
+- `scripts/test-npm-package.sh` selects the newest local tarball without `ls`/shellcheck warning.
+
+### Verified locally
+
+- npm tarball rebuilt; **11/11 install checks** and **9/9 launcher tests** pass.
+- Distroless `cc-debian12:nonroot` arm64/amd64 layer contents inspected read-only: glibc, libgcc, libstdc++, CA
+  roots, `nonroot:65532`, no `/bin/sh` or `/bin/bash`.
+- `actionlint` passes both workflows; `shellcheck` passes all packaging scripts; YAML parses.
+
+### Not verified
+
+- Docker image build, image size/digest, runtime, WAL-on-volume, volume ownership, broker test in-container.
+- Neither architecture is built; no CI workflow has been executed.
+- No SBOM, vulnerability scan, signature or provenance attestation exists.
+- No Docker Hub/npm publication.
+
+## [v0.3 packaging milestone] — distribution packaging (2026-12-13)
+
+Packaging milestone only: the application remains **0.2.0** and the artifacts are versioned 0.2.0. No npm publish,
+Docker Hub push, tag, commit or deployment was performed.
+
+### Added
+
+- npm package `@hamzakhan2006/argusos` under `packages/npm/argusos/`: native `darwin-arm64` CLI, Node.js launcher,
+  Apache-2.0 license, README and 9 launcher tests. Local tarball is 1.9 MB compressed / 3.9 MB unpacked.
+- `argus version` subcommand (alongside `--version`), handled before the database is opened so it works with an
+  absent or read-only data directory.
+- `scripts/build-npm-package.sh` (release build, binary/platform checks, credential scan, pack, tarball inspection)
+  and `scripts/test-npm-package.sh` (isolated global prefix, real CLI smoke tests, cleanup).
+- `packaging/docker/Dockerfile`: CLI-only multi-stage build on pinned `rust:1.100.1-bookworm`, distroless non-root
+  runtime, `/data` volume, direct `argus` entrypoint.
+- `packaging/docker/test-image.sh` (14 container checks, isolated named volume, refuses pre-existing volume names),
+  `scripts/build-docker-image.sh`, `packaging/docker/compose.yaml` and `.dockerignore`.
+- v0.3 engineering reports (public technical subset) and Docker/npm documentation.
+
+### Changed
+
+- `scripts/check.sh` now runs the npm launcher tests as part of the gate.
+- `.gitignore` excludes generated npm vendor/license/tarball and Docker tar artifacts.
+- README documents the desktop, npm and container distribution surfaces and their true status.
+
+### Not verified
+
+- Docker image build/runtime/security tests: Docker is not installed on this machine. The Dockerfile is statically
+  reviewed only; the image is not claimed to be built, tested or published.
+- Linux and Windows npm packages: not built or tested.
+
+## [0.2.0] — security hardening (2026-12-13)
+
+Independent audit + remediation. No commit/publish was performed as part of the milestone.
+
+### Security
+
+- **Fixed (High):** macOS Keychain credentials were passed in process arguments. The secret is now written to
+  `security`'s stdin; argv carries only the non-secret label. Errors report only exit status.
+- **Fixed (High):** approvals created permanent, reusable grants. Approvals are now persisted (schema **v2**),
+  expire after 10 minutes, are bound to one exact path and are **consumed** by a successful read.
+- **Fixed (High):** grants were treated as path roots, letting an approval widen the approved-folder boundary.
+  Roots now come only from approved folders; outside-root requests are hard-denied.
+- **Fixed (Medium):** agent reads bypassed the broker. Reads now go through `PermissionBroker`; `NeedsApproval`
+  denies until resolved.
+- **Fixed (Medium):** proposal apply could be redirected by a content swap or a pre-created temp symlink. Apply
+  now revalidates unchanged content, refuses symlink targets, uses `create_new` + `atomic rename`, and rejects
+  if the file changed after review.
+- **Fixed (Medium):** pending approvals were in-memory only. Migration v2 (`approvals`) makes them survive
+  restarts and lets the CLI resolve them.
+- Reads verify the **opened descriptor's** real path (`F_GETPATH` / `/proc/self/fd`), reject non-regular files,
+  and open with `O_NONBLOCK`. TOCTOU is narrowed, not eliminated (documented).
+- `doctor`/Settings report the credential backend accurately.
+
+### Agents & indexing
+
+- Agent runs can be cancelled (`cancel_run`), with persisted `cancelled` status, no saved partial answer, pending
+  approvals invalidated, and cancellation state cleaned up. Provider streams stop promptly.
+- Chat cancel flags are removed on every exit path.
+- Indexing emits throttled `indexProgress` (scanned/added/skipped) per folder; UI shows live counts.
+- Retention is explicit: preview count → destructive confirm → delete conversations+messages only. No scheduler.
+
+### Provider verification
+
+- Deterministic loopback HTTP/SSE fixture (7 tests): multi-chunk/Unicode/usage, malformed events, HTTP 401 with
+  no key leakage, interrupted stream, cancellation, `/models` check, no key in request line. **No real model was
+  run.**
+
+### UI / CLI
+
+- Approval dialog (agent, capability, exact path, one read/10 min, implications, deny/approve, loading/error).
+- Agent Hub broker panel + Stop button; Settings retention preview; Neural Search live progress.
+- `argus permissions list|request|approve|deny|read`.
+- Version 0.2.0.
+
+### Tests
+
+95 Rust tests (was 67) + 7 frontend tests. New suites: approvals/lifecycle, TOCTOU proposals, cancellation,
+retention, v1→v2 migration, provider HTTP fixture, index progress.
+
+### Known limitations (unchanged or narrowed)
+
+macOS userspace enforcement only; no kernel sandbox; TOCTOU narrowed not eliminated; no egress firewall; Linux
+secret file store weaker than Keychain; cloud routing is policy not packet filtering; no signed builds.
+
+---
+
 ## [0.1.0] — developer preview (unreleased)
 
 First functional slice. Everything below was implemented in this iteration unless marked otherwise.

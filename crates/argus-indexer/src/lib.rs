@@ -14,7 +14,7 @@ mod extract;
 mod scan;
 
 pub use chunk::chunk_text;
-pub use scan::{index_folder, CancelToken};
+pub use scan::{index_folder, CancelToken, Progress};
 
 /// Raised when the caller cancelled indexing; nothing is left half-written
 /// because each document is committed in its own transaction.

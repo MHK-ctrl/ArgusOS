@@ -77,7 +77,7 @@ impl ModelProvider for OpenAiCompatProvider {
     fn stream(
         &self,
         request: &ChatRequest,
-        sink: &mut dyn FnMut(&str),
+        sink: &mut dyn FnMut(&str) -> bool,
     ) -> Result<Usage, ProviderError> {
         let url = self.endpoint("chat/completions")?;
         let body = serde_json::json!({
@@ -120,8 +120,10 @@ impl ModelProvider for OpenAiCompatProvider {
                 continue;
             };
             if let Some(delta) = value["choices"][0]["delta"]["content"].as_str() {
-                if !delta.is_empty() {
-                    sink(delta);
+                if !delta.is_empty() && !sink(delta) {
+                    // Cancelled: stop reading; dropping the response closes the
+                    // connection instead of draining the whole body.
+                    return Ok(usage);
                 }
             }
             if let Some(u) = value.get("usage").filter(|u| !u.is_null()) {

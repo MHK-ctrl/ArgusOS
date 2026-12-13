@@ -30,8 +30,10 @@ import type {
   ProposalStatus,
   ProviderCheck,
   ProviderInfo,
+  PermissionDecision,
   ProviderInput,
   RoutingPolicy,
+  ToolOutcome,
   SearchHit,
   StatusSnapshot,
   WriteProposal,
@@ -133,7 +135,8 @@ export const api = {
   // -------------------------------------------------------------- agents
   listAgents: () => call<AgentSpec[]>('list_agents'),
   runAgent: (agentId: string, task: string, projectId?: string | null) =>
-    call<void>('agent_run', { agentId, task, projectId: projectId ?? null }),
+    call<AgentRun>('agent_run', { agentId, task, projectId: projectId ?? null }),
+  cancelRun: (runId: string) => call<boolean>('cancel_run', { runId }),
   listRuns: (limit?: number) => call<AgentRun[]>('list_runs', { limit: limit ?? 20 }),
 
   // ------------------------------------------------------------ activity
@@ -141,12 +144,18 @@ export const api = {
     call<ActivityRecord[]>('list_activity', { kind: kind ?? null, limit: limit ?? 100, offset: offset ?? 0 }),
   clearActivity: () => call<number>('clear_activity'),
   exportActivity: () => call<string>('export_activity'),
+  previewRetention: (retentionDays: number) => call<number>('preview_retention', { retentionDays }),
+  applyRetention: (retentionDays: number) => call<number>('apply_retention', { retentionDays }),
 
   // ----------------------------------------------------------- proposals
   listProposals: (status?: ProposalStatus | null) =>
     call<WriteProposal[]>('list_proposals', { status: status ?? null }),
   applyProposal: (id: string) => call<void>('apply_proposal', { id }),
   rejectProposal: (id: string) => call<void>('reject_proposal', { id }),
+  requestFileAccess: (agentId: string, path: string) =>
+    call<PermissionDecision>('request_file_access', { agentId, path }),
+  agentReadFile: (agentId: string, path: string) =>
+    call<ToolOutcome>('agent_read_file', { agentId, path }),
   pendingPermissions: () => call<Array<[string, { agentId: string; capability: string; resource: string; reason: string }]>>('pending_permissions'),
   resolvePermission: (requestId: string, allow: boolean) =>
     call<void>('resolve_permission', { requestId, allow }),

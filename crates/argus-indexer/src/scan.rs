@@ -30,12 +30,28 @@ impl CancelToken {
     }
 }
 
+/// Progress snapshot. Counts are always real; there is deliberately no
+/// percentage, because the total number of eligible files is unknown until the
+/// walk finishes.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Progress {
+    pub scanned: u64,
+    pub added: u64,
+    pub updated: u64,
+    pub skipped: u64,
+    pub bytes_read: u64,
+}
+
 /// Index one approved folder incrementally.
+///
+/// `on_progress` is called at most every 100 files or 250 ms, so a large tree
+/// produces a steady stream without flooding the IPC channel.
 pub fn index_folder(
     db: &Db,
     folder: &Folder,
     cfg: &IndexingConfig,
     cancel: &CancelToken,
+    on_progress: &mut dyn FnMut(Progress),
 ) -> Result<IndexReport> {
     let started = Instant::now();
     let root = std::path::PathBuf::from(&folder.path);
@@ -48,6 +64,7 @@ pub fn index_folder(
 
     let mut report = IndexReport::empty(&folder.id);
     let mut seen: HashSet<String> = HashSet::new();
+    let mut last_emit = Instant::now();
     let root_gitignore = if cfg.respect_gitignore {
         read_gitignore(&root)
     } else {
@@ -188,6 +205,18 @@ pub fn index_folder(
             report.updated += 1;
         } else {
             report.added += 1;
+        }
+
+        let now = Instant::now();
+        if report.scanned.is_multiple_of(100) || now.duration_since(last_emit).as_millis() >= 250 {
+            last_emit = now;
+            on_progress(Progress {
+                scanned: report.scanned,
+                added: report.added,
+                updated: report.updated,
+                skipped: report.skipped,
+                bytes_read: report.bytes_read,
+            });
         }
     }
 

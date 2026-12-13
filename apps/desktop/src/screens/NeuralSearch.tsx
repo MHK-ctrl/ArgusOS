@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Copy, FolderPlus, ExternalLink, FileText, RefreshCw, Search, Trash2 } from 'lucide-react'
-import { api, isDesktop, pickFolder } from '../lib/api'
+import { api, isDesktop, onArgusEvent, pickFolder } from '../lib/api'
 import { excerptParts, formatBytes, relativeTime } from '../lib/format'
 import type { Document, Folder, SearchHit } from '../lib/types'
 import type { ScreenProps } from '../App'
@@ -24,6 +24,9 @@ export function NeuralSearch({ status, refreshStatus }: ScreenProps) {
   const [adding, setAdding] = useState(false)
   const [indexing, setIndexing] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<Folder | null>(null)
+  const [progress, setProgress] = useState<
+    Record<string, { scanned: number; added: number; skipped: number }>
+  >({})
 
   const loadFolders = async () => {
     try {
@@ -35,6 +38,37 @@ export function NeuralSearch({ status, refreshStatus }: ScreenProps) {
 
   useEffect(() => {
     void loadFolders()
+  }, [])
+
+  // Live indexing progress, keyed by folder so parallel folders cannot be
+  // confused with each other. Cleared on completion (the App shell also
+  // refreshes global status on `indexFinished`).
+  useEffect(() => {
+    let dispose: (() => void) | undefined
+    void onArgusEvent((event) => {
+      if (event.type === 'indexProgress') {
+        setProgress((current) => ({
+          ...current,
+          [event.folderId]: {
+            scanned: event.scanned,
+            added: event.added,
+            skipped: event.skipped,
+          },
+        }))
+      } else if (event.type === 'indexFinished') {
+        setProgress((current) => {
+          const next = { ...current }
+          delete next[event.folderId]
+          return next
+        })
+        void loadFolders()
+        void refreshStatus()
+      }
+    }).then((unlisten) => {
+      dispose = unlisten
+    })
+    return () => dispose?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const addFolder = async () => {
@@ -157,6 +191,12 @@ export function NeuralSearch({ status, refreshStatus }: ScreenProps) {
                       <div className="caption muted">
                         {folder.documentCount} documents · {folder.lastIndexedAt ? `indexed ${relativeTime(folder.lastIndexedAt)}` : 'never indexed'}
                       </div>
+                      {progress[folder.id] ? (
+                        <div className="caption" style={{ color: 'var(--fb-color-accent)' }} role="status">
+                          Indexing… {progress[folder.id]!.scanned} scanned ·{' '}
+                          {progress[folder.id]!.added} added · {progress[folder.id]!.skipped} skipped
+                        </div>
+                      ) : null}
                     </div>
                     <Button size="sm" variant="ghost" onClick={() => void api.indexFolder(folder.id)}>
                       Index now
