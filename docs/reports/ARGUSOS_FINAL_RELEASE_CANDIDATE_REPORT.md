@@ -20,7 +20,7 @@ authorization or additional tooling.
 | Visibility | **PUBLIC** |
 | Owner/name | `MHK-ctrl/ArgusOS` |
 | Default branch | `main` |
-| Source commit | `4daaaf93cbe53f84b52c535e27910b50cc1a66c3` |
+| Source commit | `681d04d35312bde9540ba05399d5c337620c9e4c` |
 | SQLite/security code commit | `060099b05b5c5a349128ae6fdb4771b80d6dbf52` |
 | Remote | `https://github.com/MHK-ctrl/ArgusOS.git` |
 | Published source | Yes |
@@ -70,8 +70,8 @@ Docker shares the host kernel and is not a security sandbox. See `SECURITY.md` a
 
 | Workflow | Run | Commit | Result |
 |---|---|---|---|
-| General CI | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49108671400> | `4daaaf9…` | **success** |
-| Docker validation | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49108671370> | `4daaaf9…` | **success** |
+| General CI | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49109536782> | `681d04d…` | **success** |
+| Docker validation | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49109536766> | `681d04d…` | **success** |
 
 General CI jobs:
 
@@ -86,34 +86,34 @@ integration tests ran on Linux; those tests now skip on unsupported platforms in
 
 ## E. Docker evidence
 
-Both images are native builds from commit `4daaaf9…`, with `verification=native` and no registry publication.
+Both images are native builds from commit `681d04d…`, with `verification=native` and no registry publication.
 
 ### Linux AMD64
 
 | Item | Value |
 |---|---|
-| Image ID | `sha256:14f6b3f2587cc83fea721208c8848755c30910b8d477ebf2a5032ca60a271908` |
-| Size | **28,015,747 bytes (26.7 MiB)** |
+| Image ID | `sha256:d02a98824dd809655e3796135cdeeba2d254ef30a3bbe7e221ecf2dfed5276c6` |
+| Size | **28,011,375 bytes (26.7 MiB)** |
 | Platform | `linux/amd64` |
-| Build job | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49108671370/job/151063142779> |
-| Build time | 61 s |
+| Build job | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49109536766/job/151065883078> |
+| Build time | 80 s |
 | Runtime contract | **21 / 21 pass** |
-| Artifact | `argusos-amd64` (11,584,449 bytes) |
-| Archive SHA-256 | `2125a0a219c74b6ac6f8fb87876f960b83ea60d80ae8bf07b245bbb90c8b317e` |
+| Artifact | `argusos-amd64` (11,582,988 bytes) |
+| Archive SHA-256 | `c99e927f0b005b90d72d970f82a398f869f23d0e3a65d02f56e5e3af0c114d3a` |
 | SQLite in image | **3.54.1** |
 
 ### Linux ARM64
 
 | Item | Value |
 |---|---|
-| Image ID | `sha256:8196cc3481fd30ad0c065ebbd47f910a57c146224b1b9c64a1a7fde3ebff8f74` |
+| Image ID | `sha256:923c85e52d8a085e822fb50c23dccdcf7f0102a71e8d1165a3ec68b73924e3f9` |
 | Size | **38,209,790 bytes (36.4 MiB)** |
 | Platform | `linux/arm64` |
-| Build job | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49108671370/job/151063142988> |
-| Build time | 75 s (76 s wall) |
+| Build job | <https://github.com/MHK-ctrl/ArgusOS/actions/runs/49109536766/job/151065882697> |
+| Build time | 74 s (75 s wall) |
 | Runtime contract | **21 / 21 pass** |
-| Artifact | `argusos-arm64` (11,403,102 bytes) |
-| Archive SHA-256 | `eb8a5bbb2d3cdb0084101eea55d8fa32e412c307438f85480a4e7bbf0d4d7c31` |
+| Artifact | `argusos-arm64` (11,406,923 bytes) |
+| Archive SHA-256 | `837da40578896216d131fee2b1cac0d57f9879891fe72c1e7ddedc731f732d44` |
 | SQLite in image | **3.54.1** |
 
 Verified runtime checks include configured non-root UID/GID 65532, direct entrypoint, OCI labels, architecture,
@@ -138,7 +138,7 @@ available local evidence.
 | Install/run checks | **11 / 11** |
 | Published | **No** |
 
-The patched native binary was rebuilt from the patched source (code commit `060099b`; the later `4daaaf9` commit adds documentation/CI only) and re-staged into the npm tarball. Linux and Windows
+The patched native binary was rebuilt from the patched source (code commit `060099b`; the later `681d04d` commit adds documentation/CI only) and re-staged into the npm tarball. Linux and Windows
 npm packages remain unbuilt/unsupported. No npm authentication or publication occurred.
 
 ## G. Desktop and CLI
@@ -176,7 +176,7 @@ npm registry package, signature or absolute security guarantee.
 | Image-level vulnerability scan | **Not run** |
 | Image signing | **Not performed** |
 | Provenance attestation | **Not generated** |
-| Artifact-to-commit link | Metadata records commit `4daaaf9…` and image IDs/archive SHA-256 |
+| Artifact-to-commit link | Metadata records commit `681d04d…` and image IDs/archive SHA-256 |
 | Registry digest | None (no push) |
 
 The existing credentials are not exposed. Signing/provenance and registry publication require separate explicit
