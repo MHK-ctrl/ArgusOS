@@ -1,0 +1,75 @@
+name: Sign release artifacts (manual)
+
+# Manual only. This workflow creates public keyless signatures with the
+# GitHub Actions OIDC identity and writes them to the Sigstore transparency log.
+# It never publishes an image or package. Run it only after the owner has
+# approved signing and a Docker validation run has produced verified archives.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Docker validation run ID containing argusos-amd64/arm64 artifacts"
+        required: true
+        type: string
+      confirmation:
+        description: 'Type "sign" to confirm keyless signing'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+jobs:
+  sign:
+    name: Sign verified archives
+    if: ${{ inputs.confirmation == 'sign' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Download verified Docker artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts
+          find artifacts -maxdepth 2 -name 'argusos-*.tar' -print
+
+      - name: Sign archive blobs keyless
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            archive="artifacts/argusos-$arch/argusos-$arch.tar"
+            test -f "$archive"
+            cosign sign-blob --yes --bundle "$archive.sigstore.json" "$archive"
+          done
+
+      - name: Verify signatures against this workflow identity
+        env:
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign-release.yml@refs/heads/main
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            archive="artifacts/argusos-$arch/argusos-$arch.tar"
+            cosign verify-blob \
+              --bundle "$archive.sigstore.json" \
+              --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              "$archive"
+          done
+
+      - name: Upload signature bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argusos-signatures
+          path: artifacts/**/*.sigstore.json
+          if-no-files-found: error

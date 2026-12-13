@@ -7,7 +7,7 @@ tooling.
 > **Status: verified in GitHub Actions.** No image has been pushed, no Docker Hub repository exists and nothing is
 > published. Docker is not installed on the current development machine, so the image has **not been built or
 > executed locally**. Native `linux/amd64` and `linux/arm64` builds and the full **21/21** runtime contract have
-> passed on GitHub-hosted native runners for commit `4daaaf9…`.
+> passed on GitHub-hosted native runners. The latest successful run and its artifacts are linked from GitHub Actions.
 >
 > The images contain bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` remediation. See
 > `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
@@ -25,12 +25,12 @@ tooling.
 ## What the image contains
 
 - The native `argus` CLI built from this repository at version **0.2.0**.
-- A minimal Linux runtime (glibc, libgcc and CA roots from distroless `cc-debian12`).
+- A minimal Linux runtime (glibc, libgcc and CA roots from distroless `cc-debian13`).
 - The Apache-2.0 license.
 - A non-root `65532:65532` user and a writable `/data` directory.
 
 Both base images are pinned by version tag **and** multi-architecture digest in the Dockerfile
-(`rust:1.100.1-bookworm` and `gcr.io/distroless/cc-debian12:nonroot`).
+(`rust:1.100.1-bookworm` and `gcr.io/distroless/cc-debian13:nonroot`).
 
 ## What it does not contain
 
@@ -63,8 +63,9 @@ configured non-root user, hardened run profile, persistence, SQLite WAL mode and
 unapproved mounted folder, exit-code propagation, credential hygiene and absence of a shell. It never deletes a
 pre-existing volume or container and exits 2 when Docker is unavailable.
 
-CI results: AMD64 **28,015,747 bytes**, ARM64 **38,209,790 bytes**, each **21/21** checks. Exact image IDs and
-artifact SHA-256 values are in `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
+The workflow publishes per-architecture image IDs, sizes, archive SHA-256 values, CycloneDX SBOMs and Trivy
+reports as build artifacts. The v0.8 report records the exact verified identities for the current release
+candidate.
 
 There is no `docker pull` command that works today. The future registry name is a placeholder:
 
@@ -179,9 +180,10 @@ PermissionBroker, and the broker is not a kernel sandbox. See `SECURITY.md`,
 `docs/security/THREAT_MODEL.md`, `docs/reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md` and the v0.3 container review in
 `docs/reports/ARGUSOS_V03_CONTAINER_SECURITY_REVIEW.md`.
 
-The pinned distroless `cc-debian12:nonroot` arm64 layers were inspected read-only from the registry: they contain
-glibc, `libgcc_s`, `libstdc++`, CA roots and `nonroot:65532`, and contain no `/bin/sh` or `/bin/bash`. This is
-**base-image content evidence**, not an image runtime test. See `docs/reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md`.
+The runtime is the pinned distroless `cc-debian13:nonroot` index. Registry package metadata and the image scan
+show glibc, `libgcc_s`, `libstdc++`, CA roots and `nonroot:65532`; distroless intentionally provides no shell or
+package manager. This is **base-image content evidence**, not a substitute for the full runtime contract. See
+`docs/reports/ARGUSOS_V08_SUPPLY_CHAIN_AND_DISTRIBUTION_READINESS.md`.
 
 ## Architectures
 
@@ -246,14 +248,17 @@ It defines no long-running service. Compose is optional; the `docker run` exampl
 
 ## CI validation and artifacts
 
-`.github/workflows/docker-validation.yml` **executed successfully** for commit `4daaaf9…` with both native jobs
-passing the full runtime contract. It:
+`.github/workflows/docker-validation.yml` runs both native jobs on every Docker packaging change. It:
 
-- built `linux/amd64` on `ubuntu-24.04` and `linux/arm64` on `ubuntu-24.04-arm` as separate native matrix jobs;
-- ran the 21-check image script with the expected platform;
-- recorded image ID, platform, size, version, archive SHA-256, build/test logs and metadata;
-- saved a Docker image archive and uploaded it with `actions/upload-artifact` for 14 days;
-- never logged in, pushed, published or created a registry repository.
+- builds `linux/amd64` on `ubuntu-24.04` and `linux/arm64` on `ubuntu-24.04-arm` as separate native matrix jobs;
+- runs the 21-check image script with the expected platform;
+- records image ID, platform, size, version, archive SHA-256, build/test logs and metadata;
+- generates a CycloneDX image SBOM and a Trivy vulnerability report for each archive;
+- requests a GitHub build-provenance attestation for each image archive;
+- saves the image archive and all evidence with `actions/upload-artifact` for 14 days;
+- never logs in, pushes, publishes or creates a registry repository.
+
+The latest successful run, its SBOM/scan artifacts and attestation link are available from GitHub Actions.
 
 Local image loading from a CI artifact:
 
@@ -262,9 +267,10 @@ docker load -i argusos-arm64.tar
 docker image inspect argusos:0.2.0-arm64-ci
 ```
 
-Supply-chain steps (SBOM, image-level vulnerability scan, signing, provenance) remain unexecuted. The Rust
-dependency audit is green with 0 vulnerabilities and one informational unmaintained warning. No image signature,
-image-level scan or SBOM exists yet.
+The workflow now produces SBOMs, image vulnerability scans and GitHub build-provenance attestations. Keyless
+archive signing is prepared in `.github/workflows/sign-release.yml` but has **not** been run. No image signature,
+registry digest, Docker Hub push or package publication exists. The Rust dependency audit is green with 0
+vulnerabilities and one informational unmaintained warning.
 
 ## Docker Hub publication procedure (owner-approved only)
 

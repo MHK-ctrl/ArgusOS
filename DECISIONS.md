@@ -272,14 +272,15 @@ confirmation before publishing.
 **Context:** a container could try to host the Tauri GUI (X11/Wayland/VNC) or ship a full Debian userland. Both
 add attack surface and confuse the product boundary.
 
-**Decision:** build only `argus-cli` in a pinned Rust builder and run it on `gcr.io/distroless/cc-debian12:nonroot`
-at UID/GID 65532, with a direct entrypoint, `/data` as `ARGUS_HOME`, and no shell, package manager, Node, Rust or
-GUI stack. Host folders are explicit read-only mounts; the network is disabled in documented commands. Compose is
-provided only as a one-shot helper, not a service.
+**Decision:** build only `argus-cli` in a pinned Rust builder and run it on a pinned distroless non-root runtime
+(Debian 12 initially; updated to `gcr.io/distroless/cc-debian13:nonroot` in v0.8 after image scanning found
+fixed HIGH base-image CVEs) at UID/GID 65532, with a direct entrypoint, `/data` as `ARGUS_HOME`, and no shell,
+package manager, Node, Rust or GUI stack. Host folders are explicit read-only mounts; the network is disabled in
+documented commands. Compose is provided only as a one-shot helper, not a service.
 
 **Consequences:** + small, low-surface runtime; + native CLI behaviour is preserved; + no root runtime; − Docker
-shares the host kernel and is not an egress firewall; − image build/runtime remain unverified until Docker is
-available; − distroless has no shell for debugging.
+shares the host kernel and is not an egress firewall; − image runtime evidence comes from GitHub-hosted CI because
+Docker is unavailable locally; − distroless has no shell for debugging.
 
 **Status:** accepted; verification blocked by absent Docker.
 

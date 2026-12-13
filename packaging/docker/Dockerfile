@@ -4,7 +4,7 @@
 # deliberately not part of this image.
 ARG RUST_VERSION=1.100.1
 ARG RUST_IMAGE_DIGEST=sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85
-ARG RUNTIME_IMAGE_DIGEST=sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
+ARG RUNTIME_IMAGE_DIGEST=sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 
 FROM rust:${RUST_VERSION}-bookworm@${RUST_IMAGE_DIGEST} AS build
 
@@ -34,9 +34,9 @@ RUN mkdir -p /out/data \
     && chown -R 65532:65532 /out/data \
     && chmod 0700 /out/data
 
-FROM gcr.io/distroless/cc-debian12:nonroot@${RUNTIME_IMAGE_DIGEST} AS runtime
+FROM gcr.io/distroless/cc-debian13:nonroot@${RUNTIME_IMAGE_DIGEST} AS runtime
 
-# Distroless cc-debian12 supplies glibc, libgcc and CA roots without a shell,
+# Distroless cc-debian13 supplies glibc, libgcc and CA roots without a shell,
 # package manager, Node, Rust, Cargo or frontend tooling.
 COPY --from=build --chown=65532:65532 /src/target/release/argus /usr/local/bin/argus
 COPY --from=build --chown=65532:65532 /out/data /data
@@ -59,5 +59,5 @@ LABEL org.opencontainers.image.title="ArgusOS CLI" \
       org.opencontainers.image.description="Headless ArgusOS CLI for local-first indexing, search, memory and agent runtime." \
       org.opencontainers.image.version="0.2.0" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.base.name="gcr.io/distroless/cc-debian12:nonroot" \
-      org.opencontainers.image.base.digest="sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f"
+      org.opencontainers.image.base.name="gcr.io/distroless/cc-debian13:nonroot" \
+      org.opencontainers.image.base.digest="sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd"

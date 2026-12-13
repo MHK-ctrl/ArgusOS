@@ -110,10 +110,10 @@ Tauri application.
   checks the binary, and `spawn`s it directly with an argv array (`shell: false`), inheriting stdio and forwarding
   `SIGINT`/`SIGTERM`/`SIGHUP`. Exit codes are propagated; there is no JavaScript CLI parser.
 - **Container** (`packaging/docker/`): multi-stage build. The Rust builder compiles only `argus-cli` after removing
-  the desktop workspace member from the copied manifest; the runtime is distroless `cc-debian12:nonroot` with the
-  binary as the direct entrypoint, `/data` as `ARGUS_HOME`, and no shell, Node, Rust, frontend or server mode. v0.4
-  adds a 20-check runtime contract and a pinned native amd64/arm64 CI workflow; neither has executed because Docker
-  is unavailable locally.
+  the desktop workspace member from the copied manifest; the runtime is distroless `cc-debian13:nonroot` with the
+  binary as the direct entrypoint, `/data` as `ARGUS_HOME`, and no shell, Node, Rust, frontend or server mode. The
+  pinned native amd64/arm64 CI workflow runs a 21-check runtime contract and produces SBOM, vulnerability-scan and
+  build-provenance evidence. Docker is not available locally, so local builds correctly report `SKIP`.
 - **Data**: both distributions use the existing `argus-core::config::default_data_dir()` / `ARGUS_HOME` and the same
   SQLite schema. CLI behaviour and path policy are unchanged in a container; the PermissionBroker remains the
   authority inside it, and Docker adds an outer isolation boundary, not a replacement.

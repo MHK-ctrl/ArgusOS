@@ -91,13 +91,22 @@ jobs:
 ## Docker validation
 
 `.github/workflows/docker-validation.yml` is a separate, pinned workflow. It builds `linux/amd64` and `linux/arm64`
-on native GitHub runners, runs the 21-check image test, and uploads per-architecture image archives and metadata.
-It has no registry credentials, does not log in, push or publish, and does not use `pull_request_target`.
+on native GitHub runners, runs the 21-check image test, generates a CycloneDX image SBOM and a Trivy vulnerability
+report, requests a GitHub build-provenance attestation for each archive, and uploads the evidence. It has no
+registry credentials, does not log in, push or publish, and does not use `pull_request_target`.
 
-The workflow **executed successfully** on commit `060099b…`: native AMD64 and ARM64 builds each passed 21/21
-runtime checks, and the security audit reported 0 vulnerabilities. The arm64 runner label is available; if it is
-not in a future repository, use an explicitly labelled emulation fallback. See `packaging/docker/README.md` and
-`.github/workflows/docker-validation.yml`.
+The image jobs receive only `contents: read`, `id-token: write` and `attestations: write`; workflow-level
+permissions remain `contents: read`. The arm64 runner label is available; if it is not in a future repository, use
+an explicitly labelled emulation fallback. See `packaging/docker/README.md` and `.github/workflows/docker-validation.yml`.
+
+Two additional workflows are manual-only and have not run:
+
+- `.github/workflows/sign-release.yml` downloads a Docker validation run's archives and creates keyless Sigstore
+  blob signatures. It requires the confirmation input `sign`.
+- `.github/workflows/npm-publish.yml` rebuilds and tests the macOS package; it publishes only with
+  `dry_run=false`, `confirmation=publish`, and an npm trusted-publisher configuration.
+
+Neither workflow stores a long-lived signing or registry credential.
 
 ## Notes
 

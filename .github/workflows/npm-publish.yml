@@ -1,0 +1,64 @@
+name: npm publish (manual)
+
+# Manual only. Dry-run is the default. A real publish requires an explicit
+# dry_run=false plus confirmation=publish, npm trusted-publisher configuration
+# for @hamzakhan2006/argusos, and owner approval. No long-lived npm token is
+# used; provenance is generated through GitHub Actions OIDC.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = build/test only; false = publish with provenance"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      confirmation:
+        description: 'Type "publish" only for a real publish'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  package:
+    name: Build, test and optionally publish
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and test darwin-arm64 package
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "arm64"
+          ./scripts/build-npm-package.sh
+          shopt -s nullglob
+          tarballs=(dist/npm/*.tgz)
+          test "${#tarballs[@]}" -eq 1
+          ./scripts/test-npm-package.sh "${tarballs[0]}"
+
+      - name: Refuse to overwrite an existing version
+        run: |
+          if npm view @hamzakhan2006/argusos@0.2.0 version >/dev/null 2>&1; then
+            echo "error: @hamzakhan2006/argusos@0.2.0 is already published" >&2
+            exit 1
+          fi
+
+      - name: Publish with provenance
+        if: ${{ inputs.dry_run == 'false' && inputs.confirmation == 'publish' }}
+        working-directory: packages/npm/argusos
+        run: npm publish --provenance --access public
