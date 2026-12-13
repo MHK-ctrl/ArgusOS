@@ -3,6 +3,13 @@
 Phase numbering follows the original project brief. Status is deliberately conservative: **done** means implemented
 and tested, **partial** means shipped with a documented gap, **planned** means not present.
 
+## v0.7 — Public source, patched security & verified Docker RC — **done (release candidate)**
+
+Created the public `MHK-ctrl/ArgusOS` repository, published the coherent source, fixed `RUSTSEC-2026-0459` with
+bundled SQLite 3.54.1, and obtained green general CI plus native `linux/amd64`/`linux/arm64` Docker builds with
+21/21 runtime checks each. Rebuilt the npm `darwin-arm64` tarball from the patched binary. No npm/Docker Hub
+publication, tag or GitHub release. See `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
+
 ## v0.6 — Public GitHub preparation & authorized CI execution — **blocked at repository creation**
 
 Targeted readiness check found no `MHK-ctrl/ArgusOS` repository, no local Git remote and no Docker runtime.

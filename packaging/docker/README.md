@@ -4,24 +4,22 @@ This directory contains the packaging for a **headless ArgusOS CLI image**. It i
 `argus` commands used by the desktop application, without the Tauri window, React frontend, Node.js or any desktop
 tooling.
 
-> **Status: designed and CI-prepared, not runtime-verified.** No image has been pushed, no Docker Hub repository
-> exists and nothing is published. Docker is not installed on the current development machine, so the image has
-> **not been built or executed locally**. The v0.4 test contract has **21 checks**; none have run until the image
-> exists. Treat static review, base-image inspection and local CLI behaviour as separate evidence from a tested
-> container.
+> **Status: verified in GitHub Actions.** No image has been pushed, no Docker Hub repository exists and nothing is
+> published. Docker is not installed on the current development machine, so the image has **not been built or
+> executed locally**. Native `linux/amd64` and `linux/arm64` builds and the full **21/21** runtime contract have
+> passed on GitHub-hosted native runners for commit `060099b…`.
 >
-> A pinned GitHub Actions workflow (`.github/workflows/docker-validation.yml`) is prepared for native
-> `linux/amd64` and `linux/arm64` runners. It has **not been executed** because that requires an authorized GitHub
-> operation.
+> The images contain bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` remediation. See
+> `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
 
 | Gate | Status |
 |---|---|
 | Dockerfile and base contents reviewed | Yes |
-| Image built locally | **No** |
-| 21 runtime checks executed | **0 / 21** |
-| Native amd64/arm64 images built | **No** |
+| Image built locally | **No** (Docker unavailable) |
+| Native amd64/arm64 images built in CI | **Yes** |
+| 21 runtime checks per architecture | **21 / 21 each** |
 | CI workflow configured | Yes |
-| CI workflow executed | **No** |
+| CI workflow executed | **Yes** |
 | Published to Docker Hub | **No** |
 
 ## What the image contains
@@ -64,6 +62,9 @@ The script performs **21 checks** (20 when no expected platform is supplied), in
 configured non-root user, hardened run profile, persistence, SQLite WAL mode and schema, broker denial for an
 unapproved mounted folder, exit-code propagation, credential hygiene and absence of a shell. It never deletes a
 pre-existing volume or container and exits 2 when Docker is unavailable.
+
+CI results: AMD64 **28,011,375 bytes**, ARM64 **38,209,790 bytes**, each **21/21** checks. Exact image IDs and
+artifact SHA-256 values are in `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
 
 There is no `docker pull` command that works today. The future registry name is a placeholder:
 
@@ -186,12 +187,12 @@ glibc, `libgcc_s`, `libstdc++`, CA roots and `nonroot:65532`, and contain no `/b
 
 | Platform | Status |
 |---|---|
-| `linux/arm64` | Dockerfile designed; **not built/tested locally**; CI native job prepared, not executed |
-| `linux/amd64` | Dockerfile designed; **not built/tested locally**; CI native job prepared, not executed |
+| `linux/arm64` | **Verified in CI**: native build, 21/21 checks |
+| `linux/amd64` | **Verified in CI**: native build, 21/21 checks |
 
-Do not advertise a multi-arch manifest until both images have been built and exercised. On Apple Silicon,
-`linux/amd64` would require emulation; the prepared CI uses a native amd64 runner instead. If a native arm64 runner
-is unavailable, any emulated arm64 result must be labelled emulated, not native.
+Both images were built on native GitHub-hosted runners (`ubuntu-24.04-arm` and `ubuntu-24.04`). No multi-arch
+manifest exists until an owner-approved registry publication. Do not advertise a multi-arch manifest before that
+publication.
 
 ## Resource requirements
 
@@ -201,8 +202,9 @@ The runtime is intentionally tiny, but SQLite and a small Rust binary still need
 - CPU: 1 CPU is enough for one-shot commands; indexing large folders benefits from more;
 - data volume: proportional to the indexed corpus and SQLite WAL.
 
-Image and binary sizes must be measured on a real build; do not invent them. The native macOS CLI is about 3.7 MiB.
-The distroless runtime adds glibc and CA roots but no shell, Node or Rust.
+CI-measured image sizes: **26.7 MiB (`linux/amd64`)** and **36.4 MiB (`linux/arm64`)**. The native macOS CLI is
+about 3.7 MiB. The runtime adds glibc, libgcc, CA roots and SQLite 3.54.1 statically in the binary, without a shell,
+Node or Rust.
 
 ## Updating and removing
 
@@ -244,25 +246,25 @@ It defines no long-running service. Compose is optional; the `docker run` exampl
 
 ## CI validation and artifacts
 
-`.github/workflows/docker-validation.yml` is prepared but **has not been executed**. It:
+`.github/workflows/docker-validation.yml` **executed successfully** for commit `060099b…` with both native jobs
+passing the full runtime contract. It:
 
-- builds `linux/amd64` on `ubuntu-24.04` and `linux/arm64` on `ubuntu-24.04-arm` as separate native matrix jobs;
-- runs the 21-check image script with the expected platform;
-- records image ID, platform, size, version, archive SHA-256, build/test logs and metadata;
-- saves a Docker image archive and uploads it with `actions/upload-artifact` for 14 days;
-- never logs in, pushes, publishes or creates a registry repository.
+- built `linux/amd64` on `ubuntu-24.04` and `linux/arm64` on `ubuntu-24.04-arm` as separate native matrix jobs;
+- ran the 21-check image script with the expected platform;
+- recorded image ID, platform, size, version, archive SHA-256, build/test logs and metadata;
+- saved a Docker image archive and uploaded it with `actions/upload-artifact` for 14 days;
+- never logged in, pushed, published or created a registry repository.
 
-The arm64 runner label must be available to the repository; if it is not, use an explicitly labelled emulated arm64
-job and do not describe it as native hardware verification. Local image loading from a CI artifact:
+Local image loading from a CI artifact:
 
 ```bash
 docker load -i argusos-arm64.tar
 docker image inspect argusos:0.2.0-arm64-ci
 ```
 
-Supply-chain steps (SBOM, vulnerability scan, signing, provenance) are documented in
-`docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md` and are **not executed or configured as required gates**
-yet. No image signature, SBOM or scan exists.
+Supply-chain steps (SBOM, image-level vulnerability scan, signing, provenance) remain unexecuted. The Rust
+dependency audit is green with 0 vulnerabilities and one informational unmaintained warning. No image signature,
+image-level scan or SBOM exists yet.
 
 ## Docker Hub publication procedure (owner-approved only)
 

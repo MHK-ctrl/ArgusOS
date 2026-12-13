@@ -3,7 +3,35 @@
 All notable changes are recorded here. Format loosely follows Keep a Changelog; versions follow SemVer once
 releases are tagged.
 
-## [v0.4 packaging milestone] — Docker verification preparation (2026-12-13)
+## [v0.7 release candidate] — public source, SQLite security fix, verified multi-arch Docker (2026-12-13)
+
+Application remains **0.2.0**. No npm package, Docker image, tag or GitHub release was published.
+
+### Added
+
+- Public repository `MHK-ctrl/ArgusOS` and coherent source publication.
+- `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md` with verified image IDs, sizes, checksums and CI evidence.
+
+### Fixed
+
+- **`RUSTSEC-2026-0459`**: upgraded `rusqlite` to 0.41.1 / `libsqlite3-sys` 0.39.1, bundling SQLite **3.54.1** in the
+  CLI, npm binary and both Docker images. `cargo audit` now reports 0 vulnerabilities.
+- CI audit check-run permission (`checks: write`); macOS runner label (`macos-latest`); macOS-only npm launcher
+  integration tests now skip on unsupported platforms; Docker test corpus made traversable by non-root UID 65532.
+
+### Verified
+
+- General CI: Linux Rust, macOS Rust/audit, and frontend all pass on commit `060099b…`.
+- Docker: native `linux/amd64` (28,011,375 bytes) and `linux/arm64` (38,209,790 bytes), **21/21 runtime checks each**.
+- npm: rebuilt `darwin-arm64` tarball with SQLite 3.54.1, 9/9 launcher and 11/11 install checks.
+- Local gate: 95 Rust tests, 7 frontend tests, `./scripts/check.sh` exit 0.
+
+### Not done
+
+- npm registry publication, Docker Hub push, GitHub tag/release, SBOM, image-level vulnerability scan, signing or
+  provenance. These require separate owner authorization/tooling.
+
+
 
 Application remains **0.2.0**. No image was built, pushed, signed or published. Docker is still unavailable on
 the development Mac.

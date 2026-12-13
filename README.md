@@ -7,8 +7,7 @@ approve, lets you find files by what they *say* rather than what they are called
 inspect, and gives narrow AI agents a capability-scoped door to your files — with every decision written to an
 audit log.
 
-The project is prepared for a **public GitHub repository**; the canonical repository must remain public once
-created.
+**Repository:** <https://github.com/MHK-ctrl/ArgusOS> — public. The canonical repository must remain public.
 
 It is **not** a Linux distribution with a chatbot bolted on, and it is **not** a cloud service. v0.2 is a working
 desktop application (Tauri 2 + React 19 + Rust) plus a CLI that shares the exact same engine.
@@ -110,7 +109,8 @@ See `packaging/macos/README.md` for the application bundle and signing status (u
 The npm package installs the native `argus` executable for **macOS Apple Silicon (`darwin-arm64`)** plus a small
 Node.js launcher. It does not contain the desktop application.
 
-Status: **built and tested locally from a tarball; not published to the npm registry.**
+Status: **rebuilt with the patched SQLite 3.54.1 CLI and tested locally from a tarball; not published to the npm
+registry.**
 
 ```bash
 ./scripts/build-npm-package.sh
@@ -135,13 +135,12 @@ See `packages/npm/argusos/README.md` for data locations, updating, uninstalling 
 The container contains the headless CLI only: no Tauri, no GUI, no browser stack, no server mode. It runs as
 non-root UID 65532 with a read-only root filesystem, a persistent `/data` volume and no network by default.
 
-Status: **Dockerfile, 21-check test contract and a pinned two-architecture CI workflow are prepared, but the image
-has not been built or runtime-tested because Docker is not installed on this machine.** The CI workflow has not
-been executed. v0.5/v0.6 execution is blocked by the missing local Docker runtime, the uncommitted workflow and the
-absence of a public GitHub repository/remote. Nothing is available on Docker Hub.
+Status: **verified in GitHub Actions**. Native `linux/amd64` and `linux/arm64` images build from the public source
+and pass the full **21/21** runtime contract on native runners. The images are not published to Docker Hub. The
+release candidate uses bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` fix.
 
 ```bash
-# Requires a working Docker daemon (not installed here).
+# Build locally when a Docker runtime is available.
 ./scripts/build-docker-image.sh
 ./packaging/docker/test-image.sh
 
@@ -154,20 +153,19 @@ docker run --rm \
 ```
 
 Mount host documents explicitly and read-only (`-v "$PWD/docs:/workspace:ro"`); never mount the home directory or
-the Docker socket. See `packaging/docker/README.md`, `docs/deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md` and
-the v0.4 Dockerfile audit/test plan.
+the Docker socket. See `packaging/docker/README.md`, the Docker runbook and
+`docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md` for image IDs, sizes and checksums.
 
 ### Distribution status
 
-| Artifact | Built locally | Tested locally | Published publicly |
+| Artifact | Built | Tested | Published publicly |
 |---|---|---|---|
-| macOS desktop app (unsigned) | Yes | Yes (manual smoke) | No |
-| npm tarball, `darwin-arm64` | **Yes** | **Yes** (11 install checks, 9 launcher tests) | **No** |
-| Docker image, `linux/arm64`/`amd64` | **No** (Docker unavailable) | **No** (21 checks prepared, 0 run) | **No** |
+| macOS desktop app (unsigned) | Locally | Manual smoke | No |
+| npm tarball, `darwin-arm64` | Locally, patched CLI | **11 install + 9 launcher checks** | **No** |
+| Docker image, `linux/amd64` | **GitHub Actions, native** | **21 / 21** | **No** |
+| Docker image, `linux/arm64` | **GitHub Actions, native** | **21 / 21** | **No** |
 
-The Docker validation workflow is configured but has not been executed; it is neither a built image nor a
-publication.
-
+The Docker validation workflow has passed on the public repository. The npm package remains a local tarball.
 “Published” is never used for a local tarball or a local image tag.
 
 ## Privacy defaults
@@ -202,7 +200,8 @@ actionlint .github/workflows/*.yml
 ```
 
 Docker image runtime tests are **not** run by `scripts/check.sh`; they require a Docker runtime and a built image.
-Use `./packaging/docker/test-image.sh` when one is available.
+GitHub Actions runs them on native AMD64/ARM64 runners; use `./packaging/docker/test-image.sh` locally when Docker
+is available. Both architectures passed 21/21 checks on commit `060099b…`.
 
 ## Repository layout
 
@@ -224,8 +223,10 @@ packaging/             macOS/Linux packaging notes
 
 ## Version
 
-Application **v0.2.0** (security hardening), with the **v0.3 distribution packaging** milestone (npm wrapper and
-container packaging). See `CHANGELOG.md`, `ROADMAP.md` and `docs/reports/ARGUSOS_V0{2,3}_*.md`.
+Application **v0.2.0** (security hardening), with the **v0.7 verified release-candidate milestone**: public GitHub
+source, green general CI, native AMD64/ARM64 Docker builds and 21/21 runtime contracts, plus a patched npm
+`darwin-arm64` tarball. Nothing is published to npm or Docker Hub and no tag/release exists. See `CHANGELOG.md`,
+`ROADMAP.md` and `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
 
 ## Documentation
 

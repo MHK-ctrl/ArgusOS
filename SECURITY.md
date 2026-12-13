@@ -67,10 +67,11 @@ path policy, credential deny-list or routing defaults.
 
 See `docs/reports/ARGUSOS_V03_CONTAINER_SECURITY_REVIEW.md` and `packaging/docker/README.md`.
 
-As of v0.6, the container image remains **unbuilt and unexecuted** on the development machine; the v0.4 test
-contract and CI workflow are prepared but have not run. Do not treat the flags above as runtime-verified until
-`packaging/docker/test-image.sh` passes against a real image. See
-`docs/reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md` and `docs/reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md`.
+As of v0.7, the container images are **built and runtime-verified in GitHub Actions** for native `linux/amd64`
+and `linux/arm64` (21/21 checks each). The bundled SQLite was updated to **3.54.1** to fix
+`RUSTSEC-2026-0459`; `cargo audit` now reports 0 vulnerabilities (one informational unmaintained `chrono`
+warning). Docker is still not installed on the development Mac, and the images are not published to Docker Hub.
+See `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
 
 ## Reporting a vulnerability
 

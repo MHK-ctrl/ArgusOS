@@ -1,7 +1,6 @@
 # ArgusOS Docker build and publication runbook
 
-Status: **runbook prepared, not executed against an image**. The current Mac has no Docker runtime. Commands below
-are for an owner-approved Docker-capable machine or CI runner. Do not publish anything without explicit approval.
+Status: **CI-verified; local execution unavailable**. The current Mac has no Docker runtime. Native AMD64/ARM64 builds and the 21/21 runtime contract have passed in GitHub Actions. Commands below remain for an owner-approved Docker-capable machine or CI runner. Do not publish anything without explicit approval.
 
 ## 1. Prerequisites
 

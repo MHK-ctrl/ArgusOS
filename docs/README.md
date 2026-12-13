@@ -31,6 +31,7 @@
 | [`reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md`](reports/ARGUSOS_V04_DOCKERFILE_AUDIT.md) | engineers | Dockerfile, base contents, runtime assumptions |
 | [`reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md`](reports/ARGUSOS_V04_DOCKER_TEST_PLAN.md) | reviewers | 21-check container contract |
 | [`reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md`](reports/ARGUSOS_V04_SUPPLY_CHAIN_READINESS.md) | security | SBOM/scan/sign/provenance status |
+| [`reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`](reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md) | everyone | verified public source, CI, Docker and npm evidence |
 | [`deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md`](deployment/DOCKER_BUILD_AND_PUBLICATION_RUNBOOK.md) | operators | build, test, persist, handoff, publish |
 | [`../packages/npm/argusos/README.md`](../packages/npm/argusos/README.md) | npm users | install, use, limitations |
 | [`../packaging/docker/README.md`](../packaging/docker/README.md) | container users | image, volume, network, publishing |

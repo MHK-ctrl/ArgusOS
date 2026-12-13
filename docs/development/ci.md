@@ -17,6 +17,9 @@ jobs:
   rust-engine:
     name: Rust engine (macOS)
     runs-on: macos-latest
+    permissions:
+      contents: read
+      checks: write   # audit-check creates a check run
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -91,8 +94,10 @@ jobs:
 on native GitHub runners, runs the 21-check image test, and uploads per-architecture image archives and metadata.
 It has no registry credentials, does not log in, push or publish, and does not use `pull_request_target`.
 
-The workflow has **not been executed**. The arm64 runner label must be available to the repository; otherwise use
-an explicitly labelled emulation fallback. See `packaging/docker/README.md` and `.github/workflows/docker-validation.yml`.
+The workflow **executed successfully** on commit `060099b…`: native AMD64 and ARM64 builds each passed 21/21
+runtime checks, and the security audit reported 0 vulnerabilities. The arm64 runner label is available; if it is
+not in a future repository, use an explicitly labelled emulation fallback. See `packaging/docker/README.md` and
+`.github/workflows/docker-validation.yml`.
 
 ## Notes
 
