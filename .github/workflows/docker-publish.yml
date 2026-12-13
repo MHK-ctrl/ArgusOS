@@ -1,0 +1,119 @@
+name: Docker Hub publish (manual)
+
+# Manual only. Pushes the verified v0.2.0 release archives to the owner-approved
+# Docker Hub namespace, creates the multi-arch manifest, and signs the registry
+# digests with keyless Cosign. It never rebuilds the images.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type "publish" to confirm Docker Hub publication'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish and sign multi-arch image
+    if: ${{ inputs.confirmation == 'publish' }}
+    runs-on: ubuntu-24.04
+    env:
+      DOCKERHUB_REPO: hamza27khan/argusos
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: hamza27khan
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Download verified release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download v0.2.0 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'argusos-*.tar' --pattern 'SHA256SUMS' --dir dist
+          grep -E '  argusos-(amd64|arm64)\.tar$' dist/SHA256SUMS > dist/archive-sums
+          cd dist && shasum -a 256 -c archive-sums
+
+      - name: Load, tag and push both architectures
+        run: |
+          set -euo pipefail
+          docker load -i dist/argusos-amd64.tar
+          docker load -i dist/argusos-arm64.tar
+          docker tag argusos:0.2.0-amd64-ci "$DOCKERHUB_REPO:0.2.0-amd64"
+          docker tag argusos:0.2.0-arm64-ci "$DOCKERHUB_REPO:0.2.0-arm64"
+          docker push "$DOCKERHUB_REPO:0.2.0-amd64"
+          docker push "$DOCKERHUB_REPO:0.2.0-arm64"
+          amd64_digest="$(docker buildx imagetools inspect "$DOCKERHUB_REPO:0.2.0-amd64" --format '{{json .Manifest}}' | jq -r .digest)"
+          arm64_digest="$(docker buildx imagetools inspect "$DOCKERHUB_REPO:0.2.0-arm64" --format '{{json .Manifest}}' | jq -r .digest)"
+          test -n "$amd64_digest" && test -n "$arm64_digest"
+          printf 'amd64_digest=%s\narm64_digest=%s\n' "$amd64_digest" "$arm64_digest" | tee dist/docker-digests.txt
+
+      - name: Create multi-architecture manifest
+        run: |
+          set -euo pipefail
+          source dist/docker-digests.txt
+          docker buildx imagetools create \
+            --tag "$DOCKERHUB_REPO:0.2.0" \
+            "$DOCKERHUB_REPO@$amd64_digest" \
+            "$DOCKERHUB_REPO@$arm64_digest"
+          manifest_digest="$(docker buildx imagetools inspect "$DOCKERHUB_REPO:0.2.0" --format '{{json .Manifest}}' | jq -r .digest)"
+          test -n "$manifest_digest"
+          echo "manifest_digest=$manifest_digest" | tee -a dist/docker-digests.txt
+          docker buildx imagetools inspect "$DOCKERHUB_REPO:0.2.0"
+
+      - name: Sign architecture images
+        run: |
+          set -euo pipefail
+          source dist/docker-digests.txt
+          cosign sign --yes "$DOCKERHUB_REPO@$amd64_digest"
+          cosign sign --yes "$DOCKERHUB_REPO@$arm64_digest"
+
+      - name: Sign multi-architecture manifest
+        id: manifest_sign
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          source dist/docker-digests.txt
+          cosign sign --yes "$DOCKERHUB_REPO@$manifest_digest"
+
+      - name: Verify signatures
+        env:
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/docker-publish.yml@refs/heads/main
+        run: |
+          set -euo pipefail
+          source dist/docker-digests.txt
+          for digest in "$amd64_digest" "$arm64_digest"; do
+            cosign verify --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              "$DOCKERHUB_REPO@$digest" | tee "dist/verify-${digest#sha256:}.txt"
+          done
+          if [ "${{ steps.manifest_sign.outcome }}" = "success" ]; then
+            cosign verify --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              "$DOCKERHUB_REPO@$manifest_digest" | tee "dist/verify-manifest.txt"
+          else
+            echo "multi-arch manifest signing was not supported; architecture images remain signed" | tee dist/verify-manifest.txt
+          fi
+
+      - name: Upload publication evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argusos-dockerhub-0.2.0
+          path: |
+            dist/docker-digests.txt
+            dist/verify-*.txt
+          if-no-files-found: error
