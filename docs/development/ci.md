@@ -15,8 +15,8 @@ permissions:
 
 jobs:
   rust-engine:
-    name: Rust engine (macOS arm64)
-    runs-on: macos-14
+    name: Rust engine (macOS)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
