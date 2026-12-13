@@ -83,7 +83,11 @@ jobs:
             exit 1
           fi
 
-      - name: Publish with provenance
+      - name: Publish built tarball with provenance
         if: ${{ inputs.dry_run == 'false' && inputs.confirmation == 'publish' }}
-        working-directory: packages/npm/argusos
-        run: npm publish --provenance --access public
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tarballs=(dist/npm/*.tgz)
+          test "${#tarballs[@]}" -eq 1
+          npm publish "${tarballs[0]}" --provenance --access public
