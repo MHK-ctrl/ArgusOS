@@ -38,8 +38,26 @@ jobs:
         with:
           node-version: 22
 
+      - name: Ensure npm trusted-publishing support
+        run: |
+          set -euo pipefail
+          npm install -g npm@11.12.1
+          node -e 'const v=process.argv[1].split(".").map(Number); if (v[0] < 11 || (v[0] === 11 && v[1] < 5) || (v[0] === 11 && v[1] === 5 && v[2] < 1)) process.exit(1)' "$(npm --version)"
+          npm --version
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify trusted-publishing package metadata
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const p = require('./packages/npm/argusos/package.json')
+          if (p.version !== '0.2.1') throw new Error(`unexpected version ${p.version}`)
+          if (!p.repository || p.repository.url !== 'git+https://github.com/MHK-ctrl/ArgusOS.git') {
+            throw new Error('repository.url does not match MHK-ctrl/ArgusOS')
+          }
+          NODE
 
       - name: Build and test darwin-arm64 package
         run: |
@@ -51,10 +69,17 @@ jobs:
           test "${#tarballs[@]}" -eq 1
           ./scripts/test-npm-package.sh "${tarballs[0]}"
 
+      - name: Upload package artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argusos-npm-0.2.1
+          path: dist/npm/*.tgz
+          if-no-files-found: error
+
       - name: Refuse to overwrite an existing version
         run: |
-          if npm view @hamzakhan2006/argusos@0.2.0 version >/dev/null 2>&1; then
-            echo "error: @hamzakhan2006/argusos@0.2.0 is already published" >&2
+          if npm view @hamzakhan2006/argusos@0.2.1 version >/dev/null 2>&1; then
+            echo "error: @hamzakhan2006/argusos@0.2.1 is already published" >&2
             exit 1
           fi
 

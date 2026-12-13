@@ -7,10 +7,11 @@ CLI is not reimplemented in JavaScript.
 ## Status
 
 **Published to the public npm registry** as
-[`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos).
+[`@hamzakhan2006/argusos@0.2.1`](https://www.npmjs.com/package/@hamzakhan2006/argusos).
 
-The published tarball is byte-identical to the verified GitHub release asset, SHA-256
-`6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2`. Install it with:
+The published package is a packaging-only `0.2.1` patch containing the verified native CLI, which reports
+`argus 0.2.0`. The `0.2.0` npm tarball remains immutable on the registry. The `0.2.1` patch adds the repository
+metadata required for trusted publishing and is published through GitHub Actions OIDC with provenance. Install it with:
 
 ```bash
 npm install -g @hamzakhan2006/argusos
@@ -50,7 +51,7 @@ Build the tarball in the repository first:
 Then install the generated file. Run this from the directory containing the tarball, or use its absolute path:
 
 ```bash
-npm install -g ./hamzakhan2006-argusos-0.2.0.tgz
+npm install -g ./hamzakhan2006-argusos-0.2.1.tgz
 argus version
 ```
 
@@ -102,7 +103,7 @@ package does not delete `ARGUS_HOME`; remove that directory manually only when y
 For a local tarball, install the newer tarball over the old one:
 
 ```bash
-npm install -g ./hamzakhan2006-argusos-0.2.0.tgz
+npm install -g ./hamzakhan2006-argusos-0.2.1.tgz
 argus version
 ```
 

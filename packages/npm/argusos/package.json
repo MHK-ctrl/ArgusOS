@@ -1,9 +1,17 @@
 {
   "name": "@hamzakhan2006/argusos",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Native ArgusOS CLI: local-first document indexing, search, memory and agent runtime.",
   "license": "Apache-2.0",
   "author": "Hamza Khan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MHK-ctrl/ArgusOS.git"
+  },
+  "homepage": "https://github.com/MHK-ctrl/ArgusOS",
+  "bugs": {
+    "url": "https://github.com/MHK-ctrl/ArgusOS/issues"
+  },
   "bin": {
     "argus": "bin/argus.js"
   },

@@ -90,7 +90,7 @@ Set `ARGUS_HOME=/some/dir` to use an isolated data directory (the test-suite and
 ## Distribution
 
 v0.3 added two distribution wrappers around the existing CLI. The final distribution publishes the **GitHub release `v0.2.0`**,
-the npm package **`@hamzakhan2006/argusos@0.2.0`**, and the Docker Hub images under the owner-approved
+the npm package **`@hamzakhan2006/argusos@0.2.1`** (a packaging patch containing the `0.2.0` CLI), and the Docker Hub images under the owner-approved
 **`hamza27khan/argusos`** namespace. The release includes CycloneDX SBOMs, scan evidence, SLSA provenance, keyless
 archive signatures, and independently verified keyless signatures for both registry image digests and the
 multi-arch manifest.
@@ -113,11 +113,11 @@ The npm package installs the native `argus` executable for **macOS Apple Silicon
 Node.js launcher. It does not contain the desktop application.
 
 Status: **published to the public npm registry** as
-[`@hamzakhan2006/argusos@0.2.0`](https://www.npmjs.com/package/@hamzakhan2006/argusos). The published tarball is
-byte-identical to the verified release asset, SHA-256
-`6e754c95b80bbc221235e43885f83c3e20d349cba429110e21b394a0754580a2`. The first `0.2.0` publication used the
-owner’s 2FA-authenticated npm session. A GitHub Actions trusted publisher is configured for
-`MHK-ctrl/ArgusOS` / `npm-publish.yml`, pending its first OIDC publication.
+[`@hamzakhan2006/argusos@0.2.1`](https://www.npmjs.com/package/@hamzakhan2006/argusos). The `0.2.1` patch is a
+packaging-only follow-up containing the verified `argus 0.2.0` CLI; the immutable `0.2.0` npm tarball remains
+available. The patch adds the exact GitHub repository metadata required for trusted publishing and is published
+through GitHub Actions OIDC with provenance. A GitHub Actions trusted publisher is configured for
+`MHK-ctrl/ArgusOS` / `npm-publish.yml`.
 
 ```bash
 npm install -g @hamzakhan2006/argusos
@@ -172,7 +172,7 @@ scan counts, signatures, provenance and publication status.
 | Artifact / assurance | Built | Tested | Published publicly |
 |---|---|---|---|
 | macOS desktop app (unsigned) | Locally | Manual smoke | No |
-| npm package, `darwin-arm64` | Locally, patched CLI | **11 install + 9 launcher checks** | **Yes** (npm registry) |
+| npm package `0.2.1`, `darwin-arm64` | Locally, patched CLI | **11 install + 9 launcher checks** | **Yes** (npm registry) |
 | Docker image, `linux/amd64` | **GitHub Actions, native** | **21 / 21** + native pull runtime | **Yes** (Docker Hub) |
 | Docker image, `linux/arm64` | **GitHub Actions, native** | **21 / 21** + native pull runtime | **Yes** (Docker Hub) |
 | SBOMs (Rust, npm, desktop, both images) | Locally + CI | **CycloneDX 1.7 schema validated** | **Yes** (`artifacts/sbom/`) |
@@ -245,7 +245,7 @@ packaging/             macOS/Linux packaging notes
 ## Version
 
 Application **v0.2.0** (security hardening), with the **final public distribution complete**: public GitHub
-source and release, npm package `@hamzakhan2006/argusos@0.2.0`, Docker Hub `hamza27khan/argusos:0.2.0` with
+source and release, npm package `@hamzakhan2006/argusos@0.2.1` (packaging patch for the `0.2.0` CLI), Docker Hub `hamza27khan/argusos:0.2.0` with
 native AMD64/ARM64 images and a verified multi-arch manifest, a Debian 13 distroless runtime with 0 critical/high
 image findings, validated SBOMs, verified build provenance, verified keyless archive and registry image signatures.
 The npm trusted publisher is configured but awaits its first OIDC-validated publication. See `CHANGELOG.md`,
