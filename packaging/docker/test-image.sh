@@ -57,6 +57,11 @@ fi
 printf '# Launch budget\n\nThe launch budget for the local agent is 250 MB and container search must stay local.\n' \
   > "$CORPUS/launch.md"
 printf 'unapproved document that must stay unreadable\n' > "$UNAPPROVED/secret.md"
+# The container runs as UID 65532; mktemp directories are host-user-only by default.
+# Make the read-only test mounts traversable so the application policy, not host
+# permission denial, is what the broker test exercises.
+chmod 0755 "$CORPUS" "$UNAPPROVED"
+chmod 0644 "$CORPUS/launch.md" "$UNAPPROVED/secret.md"
 
 docker volume create --label "com.argusos.test=1" "$VOLUME" >/dev/null
 CREATED_VOLUME=1

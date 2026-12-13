@@ -9,6 +9,10 @@ const { spawn, spawnSync } = require('node:child_process');
 
 const LAUNCHER = path.join(__dirname, '..', 'lib', 'launcher.js');
 const BIN = path.join(__dirname, '..', 'bin', 'argus.js');
+const SUPPORTED_PLATFORM = process.platform === 'darwin' && process.arch === 'arm64';
+const integrationSkip = SUPPORTED_PLATFORM
+  ? false
+  : `requires darwin-arm64 (current ${process.platform}-${process.arch})`;
 
 // A stand-in native executable lets us test the launcher contract without the
 // real binary: exact argv forwarding, stdio, exit codes and signal handling.
@@ -69,7 +73,7 @@ function run(root, args, options = {}) {
   });
 }
 
-test('forwards arguments literally without a shell', () => {
+test('forwards arguments literally without a shell', { skip: integrationSkip }, () => {
   const root = fixture();
   try {
     const args = ['search', 'two words', 'quote"inside', "'single'", '$HOME', 'semi;colon', 'héllo'];
@@ -81,7 +85,7 @@ test('forwards arguments literally without a shell', () => {
   }
 });
 
-test('forwards stdin to the native process', () => {
+test('forwards stdin to the native process', { skip: integrationSkip }, () => {
   const root = fixture();
   try {
     const result = run(root, ['status'], { env: { FAKE_ARGUS_MODE: 'stdin' }, input: 'piped input\n' });
@@ -92,7 +96,7 @@ test('forwards stdin to the native process', () => {
   }
 });
 
-test('returns the native exit code', () => {
+test('returns the native exit code', { skip: integrationSkip }, () => {
   const root = fixture();
   try {
     const result = run(root, ['doctor'], { env: { FAKE_ARGUS_MODE: 'fail' } });
@@ -103,7 +107,7 @@ test('returns the native exit code', () => {
   }
 });
 
-test('fails clearly when the packaged binary is missing', () => {
+test('fails clearly when the packaged binary is missing', { skip: integrationSkip }, () => {
   const root = fixture({ withBinary: false });
   try {
     const result = run(root, ['--help']);
@@ -115,7 +119,7 @@ test('fails clearly when the packaged binary is missing', () => {
   }
 });
 
-test('forwards SIGTERM to the native process and exits with its code', async () => {
+test('forwards SIGTERM to the native process and exits with its code', { skip: integrationSkip }, async () => {
   const root = fixture();
   const child = spawn(process.execPath, [path.join(root, 'bin', 'argus.js'), 'chat'], {
     env: { ...process.env, FAKE_ARGUS_MODE: 'signal' },
