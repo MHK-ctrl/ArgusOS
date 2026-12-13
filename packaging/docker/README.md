@@ -7,7 +7,7 @@ tooling.
 > **Status: verified in GitHub Actions.** No image has been pushed, no Docker Hub repository exists and nothing is
 > published. Docker is not installed on the current development machine, so the image has **not been built or
 > executed locally**. Native `linux/amd64` and `linux/arm64` builds and the full **21/21** runtime contract have
-> passed on GitHub-hosted native runners for commit `060099b…`.
+> passed on GitHub-hosted native runners for commit `4daaaf9…`.
 >
 > The images contain bundled SQLite **3.54.1** after the `RUSTSEC-2026-0459` remediation. See
 > `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
@@ -63,7 +63,7 @@ configured non-root user, hardened run profile, persistence, SQLite WAL mode and
 unapproved mounted folder, exit-code propagation, credential hygiene and absence of a shell. It never deletes a
 pre-existing volume or container and exits 2 when Docker is unavailable.
 
-CI results: AMD64 **28,011,375 bytes**, ARM64 **38,209,790 bytes**, each **21/21** checks. Exact image IDs and
+CI results: AMD64 **28,015,747 bytes**, ARM64 **38,209,790 bytes**, each **21/21** checks. Exact image IDs and
 artifact SHA-256 values are in `docs/reports/ARGUSOS_FINAL_RELEASE_CANDIDATE_REPORT.md`.
 
 There is no `docker pull` command that works today. The future registry name is a placeholder:
@@ -246,7 +246,7 @@ It defines no long-running service. Compose is optional; the `docker run` exampl
 
 ## CI validation and artifacts
 
-`.github/workflows/docker-validation.yml` **executed successfully** for commit `060099b…` with both native jobs
+`.github/workflows/docker-validation.yml` **executed successfully** for commit `4daaaf9…` with both native jobs
 passing the full runtime contract. It:
 
 - built `linux/amd64` on `ubuntu-24.04` and `linux/arm64` on `ubuntu-24.04-arm` as separate native matrix jobs;

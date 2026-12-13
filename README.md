@@ -201,7 +201,7 @@ actionlint .github/workflows/*.yml
 
 Docker image runtime tests are **not** run by `scripts/check.sh`; they require a Docker runtime and a built image.
 GitHub Actions runs them on native AMD64/ARM64 runners; use `./packaging/docker/test-image.sh` locally when Docker
-is available. Both architectures passed 21/21 checks on commit `060099b…`.
+is available. Both architectures passed 21/21 checks on commit `4daaaf9…`.
 
 ## Repository layout
 
