@@ -1,0 +1,96 @@
+name: Docker Hub pull verification (manual)
+
+# Manual only. Pulls the published multi-arch image on native runners, checks
+# the runtime contract and verifies the registry signatures. It never pushes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.platform }} pull and runtime
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: hamza27khan/argusos:0.2.0
+      ARCH_IMAGE: hamza27khan/argusos:0.2.0-${{ matrix.arch }}
+    steps:
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Pull published image
+        run: |
+          set -euo pipefail
+          docker pull "$IMAGE"
+          test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "${{ matrix.platform }}"
+          test "$(docker image inspect "$IMAGE" --format '{{.Config.User}}')" = "65532:65532"
+
+      - name: Run published CLI and persistence checks
+        run: |
+          set -euo pipefail
+          volume="argusos-verify-${{ matrix.arch }}"
+          docker volume create "$volume"
+          trap 'docker volume rm -f "$volume" >/dev/null' EXIT
+          docker run --rm --network none --read-only --cap-drop=ALL \
+            --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+            -e ARGUS_HOME=/data -v "$volume:/data" \
+            "$IMAGE" version | tee "verify-${{ matrix.arch }}.txt"
+          grep -q 'argus 0.2.0' "verify-${{ matrix.arch }}.txt"
+          docker run --rm --network none --read-only --cap-drop=ALL \
+            --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+            -e ARGUS_HOME=/data -v "$volume:/data" \
+            "$IMAGE" status | tee -a "verify-${{ matrix.arch }}.txt"
+          grep -qi 'schema' "verify-${{ matrix.arch }}.txt"
+
+      - name: Confirm no shell
+        run: |
+          set -euo pipefail
+          if docker run --rm --network none --read-only --cap-drop=ALL \
+            --security-opt no-new-privileges --entrypoint /bin/sh "$IMAGE" -c true; then
+            echo "unexpected shell in distroless image" >&2
+            exit 1
+          fi
+          echo "no shell: verified" | tee -a "verify-${{ matrix.arch }}.txt"
+
+      - name: Verify registry signatures
+        env:
+          IDENTITY: https://github.com/MHK-ctrl/ArgusOS/.github/workflows/docker-publish.yml@refs/heads/main
+        run: |
+          set -euo pipefail
+          arch_digest="$(docker buildx imagetools inspect "$ARCH_IMAGE" --format '{{json .Manifest}}' | jq -r .digest)"
+          manifest_digest="$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest}}' | jq -r .digest)"
+          test -n "$arch_digest" && test -n "$manifest_digest"
+          {
+            echo "arch_image=$ARCH_IMAGE"
+            echo "arch_digest=$arch_digest"
+            echo "manifest_digest=$manifest_digest"
+          } | tee -a "verify-${{ matrix.arch }}.txt"
+          cosign verify --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "hamza27khan/argusos@$arch_digest" | tee -a "verify-${{ matrix.arch }}.txt"
+          cosign verify --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "hamza27khan/argusos@$manifest_digest" | tee -a "verify-${{ matrix.arch }}.txt"
+
+      - name: Upload pull verification evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argusos-dockerhub-pull-${{ matrix.arch }}
+          path: verify-${{ matrix.arch }}.txt
+          if-no-files-found: error
